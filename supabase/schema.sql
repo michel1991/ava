@@ -27,6 +27,13 @@ create table if not exists public.inspections (
 );
 create index if not exists inspections_vehicle_idx on public.inspections (vehicle_id, created_at desc);
 
+-- Droit d'accès aux tables pour les personnes connectées. Les nouveaux projets Supabase
+-- ne le donnent plus automatiquement : sans lui, l'appli reçoit « permission denied » (code 42501).
+-- Les règles RLS ci-dessous décident ensuite quelles lignes sont visibles.
+grant select, insert, update, delete
+  on public.vehicles, public.inspections
+  to authenticated;
+
 alter table public.vehicles    enable row level security;
 alter table public.inspections enable row level security;
 
