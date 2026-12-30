@@ -1,0 +1,25 @@
+{
+  "name": "inspection-vehicule",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Application web libre pour contrôler l'état d'un véhicule de location à chaque inspection, avec détection des dégâts par IA dans le navigateur.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.4"
+  }
+}

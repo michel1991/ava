@@ -1,0 +1,48 @@
+# Dépendances
+node_modules/
+
+# Fichiers générés par « npm run build »
+dist/
+dist-functions/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Secrets : ne jamais les envoyer sur Git
+.env
+.env.*
+!.env.example
+deploy/k8s/02-secrets.yaml
+*.pem
+*.key
+*.crt
+kubeconfig
+
+# Sauvegardes de la base (les .sql du dossier supabase/ restent suivis)
+/sauvegarde*.sql
+*.dump
+
+# Archives générées
+*.zip
+*.tar.gz
+
+# Modèle IA d'entraînement (damage.onnx reste suivi, le site en a besoin)
+*.pt
+
+# Python (scripts/)
+__pycache__/
+.venv/
+
+# Outils locaux
+.vagrant/
+supabase/.temp/
+supabase/.branches/
+
+# Journaux
+*.log
+
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,59 @@
+# Deux volumes :
+#  - "source" : le dossier du projet sur votre machine, lu par le pod Node ;
+#  - "site"   : le résultat de la compilation, écrit par Node et servi par Nginx.
+#
+# Chemin du projet vu par le cluster (à adapter, voir le README) :
+#   minikube : minikube mount "$PWD":/src/inspection-vehicule
+#   kind     : extraMounts dans la config du cluster (hostPath /src/inspection-vehicule)
+#   k3s, Docker Desktop : mettez directement le chemin du dossier sur votre machine
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: controle-source
+spec:
+  capacity: { storage: 1Gi }
+  accessModes: [ReadOnlyMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /src/inspection-vehicule
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: controle-source
+  namespace: controle-vehicule
+spec:
+  accessModes: [ReadOnlyMany]
+  storageClassName: manual
+  volumeName: controle-source
+  resources: { requests: { storage: 1Gi } }
+---
+# Volume du site compilé, écrit par Node et lu par Nginx.
+# Déclaré à la main (PV + PVC, classe "manual") comme le volume source : il ne dépend
+# d'aucun provisionneur ni d'aucune StorageClass par défaut du cluster.
+# Le dossier /data/controle-site est créé sur le nœud s'il n'existe pas.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: controle-site
+spec:
+  capacity: { storage: 500Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: /data/controle-site
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: controle-site
+  namespace: controle-vehicule
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: controle-site
+  resources: { requests: { storage: 500Mi } }

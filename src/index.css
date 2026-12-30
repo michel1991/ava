@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --color-taxi: #f5c400;
+  --color-alert: #d7261e;
+  --font-sans: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100; }
+.btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-current px-4 font-semibold disabled:opacity-40; }
+.btn-main { @apply border-neutral-900 bg-neutral-900 text-taxi dark:border-taxi dark:bg-taxi dark:text-neutral-900; }
+.btn-danger { @apply border-alert text-alert; }
+.field { @apply min-h-11 w-full rounded-xl border-2 border-neutral-200 bg-transparent px-3 text-base focus:border-taxi focus:outline-none dark:border-neutral-700; }
+.card { @apply rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-900; }
+.plate { @apply inline-block rounded-md border-2 border-neutral-900 bg-white px-2 font-bold tracking-wider text-neutral-900; }
+.badge { @apply inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold; }
+:focus-visible { outline: 3px solid var(--color-taxi); outline-offset: 2px; }

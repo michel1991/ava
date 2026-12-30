@@ -1,0 +1,20 @@
+{
+  "names": [
+    "Front-windscreen-damage",
+    "Headlight-damage",
+    "Rear-windscreen-Damage",
+    "Runningboard-Damage",
+    "Sidemirror-Damage",
+    "Taillight-Damage",
+    "bonnet-dent",
+    "boot-dent",
+    "doorouter-dent",
+    "fender-dent",
+    "front-bumper-dent",
+    "quaterpanel-dent",
+    "rear-bumper-dent",
+    "roof-dent"
+  ],
+  "imgsz": 640,
+  "source": "best.pt"
+}

@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react'
+import { store } from '../lib/store.js'
+import { fmtDate, fmtNum } from '../lib/image.js'
+import { ZONES } from '../lib/zones.js'
+import { CarDiagram, Lightbox, PhotoBoxes, zoneState } from './ui.jsx'
+
+export default function InspectionView({ id }) {
+  const [i, setI] = useState(null)
+  const [before, setBefore] = useState({}) // zone -> contrôle précédent qui a cette zone
+  const [urls, setUrls] = useState({})
+  const [big, setBig] = useState(null)
+  const [sure, setSure] = useState(false)
+  const [err, setErr] = useState('')
+
+  useEffect(() => {
+    ;(async () => {
+      const ins = await store.getInspection(id)
+      if (!ins) return setI(false)
+      const all = await store.listInspections(ins.vehicle_id)
+      const older = all.filter((x) => x.created_at < ins.created_at)
+      const b = Object.fromEntries(ZONES.map((z) => [z.key, older.find((x) => x.photos?.[z.key])]))
+      setI(ins)
+      setBefore(b)
+      setUrls(await store.photoUrls([...Object.values(ins.photos || {}), ...ZONES.map((z) => b[z.key]?.photos[z.key])]))
+    })().catch(() => setErr('Chargement impossible. Vérifiez la connexion.'))
+  }, [id])
+
+  if (err) return <p className="font-semibold text-alert">{err}</p>
+  if (i === null) return <p className="text-neutral-500">Chargement…</p>
+  if (i === false) return <p>Contrôle introuvable. <a className="underline" href="#/">Retour</a></p>
+
+  const newZones = ZONES.filter((z) => zoneState(i, z.key) === 'new')
+
+  async function remove() {
+    if (!sure) return setSure(true)
+    await store.deleteInspection(i)
+    location.hash = `#/v/${i.vehicle_id}`
+  }
+
+  return (
+    <div className="grid gap-6">
+      <a href={`#/v/${i.vehicle_id}`} className="font-semibold">← Véhicule</a>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="grid content-start gap-4">
+          <div>
+            <h1 className="text-4xl font-bold leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Contrôle du {fmtDate(i.created_at)}</h1>
+            <p className="mt-2 text-sm text-neutral-500">
+              {i.author || ''}
+              {i.km ? ` · ${fmtNum(i.km)} km` : ''}
+              {i.driver ? ` · chauffeur : ${i.driver}` : ''}
+            </p>
+            {i.note && <p className="mt-2">{i.note}</p>}
+          </div>
+          {i.new_count > 0 ? (
+            <div className="rounded-2xl bg-alert p-4 text-white">
+              <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>
+                {i.new_count} nouveau{i.new_count > 1 ? 'x' : ''} dégât{i.new_count > 1 ? 's' : ''}
+              </b>
+              {newZones.map((z) => z.label).join(', ')}
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-neutral-200 p-4 dark:bg-neutral-800">
+              <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Aucun nouveau dégât détecté</b>
+              Vérifiez quand même les photos côte à côte ci-contre.
+            </div>
+          )}
+          <div className="card">
+            <CarDiagram inspection={i} onZone={(k) => document.getElementById('z-' + k)?.scrollIntoView({ behavior: 'smooth' })} />
+          </div>
+        </div>
+
+        <div className="grid content-start gap-4">
+          {ZONES.filter((z) => i.photos?.[z.key]).map((z) => {
+            const b = before[z.key]
+            const dets = i.detections?.[z.key]
+            return (
+              <section key={z.key} id={'z-' + z.key} className="card grid gap-3 scroll-mt-4">
+                <h2 className="text-xl font-bold">{z.label}</h2>
+                <div className="grid grid-cols-2 gap-2">
+                  <figure className="grid gap-1">
+                    <PhotoBoxes src={urls[b?.photos[z.key]]} detections={b?.detections?.[z.key]} alt={`${z.label}, avant`} onOpen={() => setBig(urls[b?.photos[z.key]])} />
+                    <figcaption className="text-xs text-neutral-500">{b ? `Avant · ${fmtDate(b.created_at)}` : 'Premier contrôle'}</figcaption>
+                  </figure>
+                  <figure className="grid gap-1">
+                    <PhotoBoxes src={urls[i.photos[z.key]]} detections={dets} alt={`${z.label}, ce contrôle`} onOpen={() => setBig(urls[i.photos[z.key]])} />
+                    <figcaption className="text-xs text-neutral-500">Ce contrôle</figcaption>
+                  </figure>
+                </div>
+                {dets?.length ? (
+                  <ul className="grid gap-1">
+                    {dets.map((d, n) => (
+                      <li key={n} className="flex flex-wrap items-center gap-2">
+                        <span className={`badge ${d.isNew ? 'bg-alert text-white' : 'bg-taxi text-neutral-900'}`}>{d.isNew ? 'Nouveau' : d.baseline ? 'Référence' : 'Connu'}</span>
+                        {d.label} <span className="text-sm text-neutral-500">({Math.round(d.score * 100)} %)</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-neutral-500">{dets ? 'Aucun dégât détecté.' : z.ai ? 'Pas d’analyse IA pour cette photo.' : 'Zone vérifiée à l’œil.'}</p>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      </div>
+      <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
+        {sure ? 'Confirmer la suppression' : 'Supprimer ce contrôle'}
+      </button>
+      <Lightbox src={big} onClose={() => setBig(null)} />
+    </div>
+  )
+}
