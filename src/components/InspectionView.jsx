@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
+import { reportError } from '../lib/errorReporter.js'
 import { fmtDate, fmtNum } from '../lib/image.js'
 import { ZONES } from '../lib/zones.js'
+import { useCan } from '../modules/access/ui/session.jsx'
 import { CarDiagram, Lightbox, PhotoBoxes, zoneState } from './ui.jsx'
 
 export default function InspectionView({ id }) {
+  const can = useCan()
   const [i, setI] = useState(null)
   const [before, setBefore] = useState({}) // zone -> contrôle précédent qui a cette zone
   const [urls, setUrls] = useState({})
@@ -22,7 +25,7 @@ export default function InspectionView({ id }) {
       setI(ins)
       setBefore(b)
       setUrls(await store.photoUrls([...Object.values(ins.photos || {}), ...ZONES.map((z) => b[z.key]?.photos[z.key])]))
-    })().catch(() => setErr('Chargement impossible. Vérifiez la connexion.'))
+    })().catch((e) => (reportError(e), setErr('Chargement impossible. Vérifiez la connexion.')))
   }, [id])
 
   if (err) return <p className="font-semibold text-alert">{err}</p>
@@ -103,9 +106,9 @@ export default function InspectionView({ id }) {
           })}
         </div>
       </div>
-      <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
+      {can('inspection.delete') && <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
         {sure ? 'Confirmer la suppression' : 'Supprimer ce contrôle'}
-      </button>
+      </button>}
       <Lightbox src={big} onClose={() => setBig(null)} />
     </div>
   )

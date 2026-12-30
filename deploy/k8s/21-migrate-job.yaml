@@ -1,0 +1,61 @@
+# Creates or updates the tables, then the first administrator account (ADMIN_EMAIL / ADMIN_PASSWORD of the Secret).
+# Safe to run again:
+#   kubectl -n vehicle-control delete job migrate && kubectl apply -f deploy/k8s/21-migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  namespace: vehicle-control
+spec:
+  backoffLimit: 5
+  template:
+    metadata: { labels: { app: migrate } }
+    spec:
+      restartPolicy: Never
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      initContainers:
+        - name: sql
+          image: supabase/postgres:17.6.1.136
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              q() { psql -h db -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+              # Auth and Storage create their own tables at start-up: wait for the last ones we rely on.
+              for i in $(seq 1 90); do
+                ready=$(q -Atc "select (to_regclass('auth.users') is not null) and exists (select 1 from information_schema.columns
+                  where table_schema = 'storage' and table_name = 'buckets' and column_name = 'allowed_mime_types')" 2>/dev/null || true)
+                [ "$ready" = t ] && break
+                echo "Waiting for the database ($i)"; sleep 2
+              done
+              [ "$ready" = t ]
+              # schema.sql opens the version 1 tables to every account: first installation only.
+              if [ "$(q -Atc "select to_regclass('public.vehicles') is null")" = t ]; then q -f /src/supabase/schema.sql; fi
+              q -f /src/supabase/remittances.sql
+          env:
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }
+          volumeMounts: [{ name: source, mountPath: /src, readOnly: true }]
+      containers:
+        - name: admin
+          image: node:22-alpine
+          command: ["node", "-e"]
+          args:
+            - |
+              const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password, SERVICE_ROLE_KEY: key } = process.env
+              const r = await fetch('http://auth:9999/admin/users', {
+                method: 'POST',
+                headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+                body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: 'Administrateur' } }),
+              })
+              const body = await r.json()
+              if (r.ok) console.log('Administrator created:', email)
+              else if (body.error_code === 'email_exists') console.log('Administrator already exists:', email)
+              else throw new Error(r.status + ' ' + JSON.stringify(body))
+          env:
+            - { name: NODE_OPTIONS, value: "--input-type=module" }
+          envFrom: [{ secretRef: { name: supabase } }]
+      volumes:
+        - name: source
+          persistentVolumeClaim: { claimName: source, readOnly: true }

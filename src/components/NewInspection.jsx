@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
+import { reportError } from '../lib/errorReporter.js'
 import { shrink } from '../lib/image.js'
 import { detect, loadModel, markNew } from '../lib/detect.js'
 import { ZONES } from '../lib/zones.js'
@@ -74,7 +75,8 @@ export default function NewInspection({ vehicleId, user }) {
         blobs
       )
       location.hash = `#/i/${row.id}`
-    } catch {
+    } catch (e) {
+      reportError(e)
       setErr('Enregistrement impossible. Vérifiez la connexion et réessayez : vos photos sont conservées.')
       setSaving(false)
     }

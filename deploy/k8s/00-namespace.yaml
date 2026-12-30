@@ -1,0 +1,6 @@
+# Version 1 lives in "controle-vehicule" (port 30080). Version 2 has its own namespace, volumes and
+# port (30081): both can run side by side, and going back to version 1 needs no change here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vehicle-control

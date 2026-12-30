@@ -1,0 +1,160 @@
+// Checks a real installation end to end: accounts, permissions, row level security, triggers, files.
+//   SUPABASE_URL=http://<node>:30081 ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run test:stack
+// It creates accounts and records that cannot all be deleted: use a test installation, never production.
+import { createClient } from '@supabase/supabase-js'
+import { supabaseBackend } from '../../src/modules/backend/supabaseBackend.js'
+
+const { SUPABASE_URL: url, ANON_KEY: key, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+const tag = Date.now().toString(36)
+let failures = 0
+const check = (name, ok, detail = '') => {
+  if (!ok) failures++
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` -> ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`}`)
+}
+const code = (p) => Promise.resolve(p).then(() => 'NO_ERROR', (e) => e.code ?? e.message)
+const refuses = async (name, p, expected) => {
+  const got = await code(p)
+  check(name, got === expected, `expected ${expected}, got ${got}`)
+}
+async function session(email, password) {
+  const sb = createClient(url, key, { auth: { persistSession: false } })
+  const { data, error } = await sb.auth.signInWithPassword({ email, password })
+  if (error) throw error
+  return { sb, id: data.user.id, ...supabaseBackend(sb) }
+}
+const jpeg = (n) => new Blob([new Uint8Array([0xff, 0xd8, 0xff, n])], { type: 'image/jpeg' })
+const png = () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1])], { type: 'image/png' })
+const today = new Date().toISOString().slice(0, 10)
+
+const admin = await session(ADMIN_EMAIL, ADMIN_PASSWORD)
+check('first account is administrator', (await admin.me()).permissions.includes('access.manage'))
+
+const password = 'motdepasse-' + tag
+const people = {}
+for (const [name, roleKey] of [['sup', 'SUPERVISOR'], ['sup2', 'SUPERVISOR'], ['tre', 'TREASURER'], ['dri', 'DRIVER']]) {
+  const email = `${name}-${tag}@example.com`
+  await admin.access.createAccount({ email, password, fullName: `${name} ${tag}`, roleKey })
+  people[name] = await session(email, password)
+}
+const { sup, sup2, tre, dri } = people
+await refuses('same e-mail twice', admin.access.createAccount({ email: `sup-${tag}@example.com`, password, fullName: 'x', roleKey: 'DRIVER' }), 'EMAIL_TAKEN')
+await refuses('unknown role', admin.access.createAccount({ email: `z-${tag}@example.com`, password, fullName: 'x', roleKey: 'NOPE' }), 'ROLE_REQUIRED')
+await refuses('supervisor cannot create accounts', sup.access.createAccount({ email: `y-${tag}@example.com`, password, fullName: 'x', roleKey: 'ADMIN' }), 'FORBIDDEN')
+{
+  const { error } = await createClient(url, key, { auth: { persistSession: false } }).auth.signUp({ email: `pub-${tag}@example.com`, password })
+  check('public sign-up is closed', Boolean(error), 'sign-up accepted')
+}
+
+// --- drivers
+await sup.drivers.save({ full_name: `Jean ${tag}`, phone: '677000001' })
+const driver = (await sup.drivers.list()).find((d) => d.full_name === `Jean ${tag}`)
+check('supervisor owns the driver they add', driver?.supervisor_id === sup.id, driver)
+check('another supervisor does not see them', !(await sup2.drivers.list()).some((d) => d.id === driver.id))
+await refuses('supervisor cannot link an account', sup.drivers.save({ id: driver.id, user_id: dri.id }), 'FORBIDDEN')
+await admin.drivers.save({ id: driver.id, user_id: dri.id })
+
+// --- remittance: send
+const id = crypto.randomUUID()
+const command = { id, driverId: driver.id, businessDate: today, declaredAmount: 25000, consent: true, photo: jpeg(1), signature: png() }
+await refuses('treasurer cannot send', tre.remittances.send(command), 'FORBIDDEN')
+await refuses('driver cannot send', dri.remittances.send(command), 'FORBIDDEN')
+await refuses('not your driver', sup2.remittances.send(command), 'NOT_YOUR_DRIVER')
+const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+await refuses('a day older than 7 days', sup.remittances.send({ ...command, businessDate: daysAgo(8) }), 'DATE_TOO_OLD')
+await refuses('no consent', sup.remittances.send({ ...command, consent: false }), 'CONSENT_REQUIRED')
+const twice = await Promise.all([sup.remittances.send(command), sup.remittances.send(command)])
+check('two simultaneous sends make one remittance', twice.every((r) => r.id === id && r.status === 'SENT') && twice[0].handoverPhoto === twice[1].handoverPhoto, twice)
+await refuses('a corrected date is not silently ignored', sup.remittances.send({ ...command, businessDate: daysAgo(1) }), 'ALREADY_SENT')
+const r = await sup.remittances.get(id)
+check('supervisor sees it', r?.declaredAmount === 25000)
+check('its driver sees it', (await dri.remittances.get(id))?.id === id)
+check('another supervisor does not', (await sup2.remittances.get(id)) === null)
+const seen = await tre.remittances.fileUrls([r.handoverPhoto, r.signature])
+check('treasurer gets the photos', Object.keys(seen).length === 2, seen)
+const photo = await fetch(seen[r.handoverPhoto] ?? url)
+check('the photo downloads', photo.ok && (await photo.arrayBuffer()).byteLength === 4, photo.status)
+check('another supervisor does not get the photos', Object.keys(await sup2.remittances.fileUrls([r.handoverPhoto]).catch(() => ({}))).length === 0)
+
+// --- direct database access, bypassing the app
+const direct = async (who, q) => (await q(who.sb)).error
+check('no direct insert', await direct(sup, (s) => s.from('remittances').insert({ id: crypto.randomUUID() })))
+check('no direct update', await direct(tre, (s) => s.from('remittances').update({ status: 'RECEIVED' }).eq('id', id)))
+check('no direct delete', await direct(admin, (s) => s.from('remittances').delete().eq('id', id)))
+check('no direct evidence upload', await direct(sup, (s) => s.storage.from('remittances').upload(`${id}/x.jpg`, jpeg(9), { contentType: 'image/jpeg' })))
+await tre.sb.storage.from('remittances').remove([r.handoverPhoto])
+check('evidence cannot be deleted', Object.keys(await sup.remittances.fileUrls([r.handoverPhoto])).length === 1)
+await sup.sb.from('profiles').update({ role_key: 'ADMIN' }).eq('user_id', sup.id)
+check('nobody promotes themselves', (await sup.me()).roleKey === 'SUPERVISOR')
+check('nobody grants themselves an action', await direct(sup, (s) => s.from('role_permissions').insert({ role_key: 'SUPERVISOR', permission: 'access.manage' })))
+{
+  const anon = createClient(url, key, { auth: { persistSession: false } })
+  const results = await Promise.all(['remittances', 'profiles', 'drivers', 'vehicles', 'incidents', 'error_logs'].map((t) => anon.from(t).select('*')))
+  check('signed out: nothing is readable', results.every((x) => x.error || x.data.length === 0))
+}
+
+// --- remittance: receive
+await refuses('supervisor cannot receive', sup.remittances.receive({ id, receivedAmount: 25000, photo: jpeg(2) }), 'FORBIDDEN')
+await refuses('a gap needs a comment', tre.remittances.receive({ id, receivedAmount: 24000, photo: jpeg(2) }), 'COMMENT_REQUIRED')
+const done = await tre.remittances.receive({ id, receivedAmount: 24000, comment: 'Il manque 1 000', photo: jpeg(2) })
+check('treasurer receives', done.status === 'RECEIVED' && done.receivedAmount === 24000, done)
+await refuses('a received remittance cannot be cancelled', admin.remittances.cancel({ id, reason: 'x' }), 'ALREADY_PROCESSED')
+const events = await admin.remittances.events(id)
+check('two traced events', events.map((e) => e.to_status).join() === 'SENT,RECEIVED', events)
+check('the log is for the administrator', (await tre.remittances.events(id)).length === 0)
+
+// --- cancel
+const id2 = crypto.randomUUID()
+await sup.remittances.send({ ...command, id: id2 })
+check('administrator cancels with a reason', (await admin.remittances.cancel({ id: id2, reason: 'Erreur de saisie' })).status === 'CANCELLED')
+
+// --- configurable permissions
+await admin.access.createRole(`T_${tag.toUpperCase()}`, `Test ${tag}`)
+await admin.access.updateProfile(sup2.id, { role_key: `T_${tag.toUpperCase()}` })
+check('a role without actions sees nothing', (await sup2.sb.from('vehicles').select('*')).data.length === 0 && (await sup2.me()).permissions.length === 0)
+await admin.access.grant(`T_${tag.toUpperCase()}`, ['remittance.read.own', 'remittance.read.all', 'remittance.receive'])
+const id3 = crypto.randomUUID()
+await sup.remittances.send({ ...command, id: id3 })
+check('an action ticked by the administrator works at once', (await sup2.remittances.receive({ id: id3, receivedAmount: 25000, photo: jpeg(3) })).status === 'RECEIVED')
+await admin.access.updateProfile(sup2.id, { is_active: false })
+check('a deactivated account loses access at once', (await sup2.remittances.list()).length === 0)
+await refuses('the last administrator cannot be removed', admin.access.updateProfile(admin.id, { is_active: false }), 'LAST_ADMIN')
+await refuses('nor lose the management of rights', admin.access.revoke('ADMIN', 'access.manage'), 'LAST_ADMIN')
+
+// --- same person on both sides, even with both permissions
+await admin.access.grant('SUPERVISOR', ['remittance.read.all', 'remittance.receive'])
+const id4 = crypto.randomUUID()
+await sup.remittances.send({ ...command, id: id4 })
+await refuses('nobody receives what they sent', sup.remittances.receive({ id: id4, receivedAmount: 25000, photo: jpeg(4) }), 'SAME_PERSON')
+await admin.access.revoke('SUPERVISOR', 'remittance.receive')
+await admin.access.revoke('SUPERVISOR', 'remittance.read.all')
+await admin.remittances.cancel({ id: id4, reason: 'test' })
+
+// --- vehicles (version 1 tables) and incidents
+const vehicle = (await sup.sb.from('vehicles').insert({ plate: `T${tag}` }).select().single()).data
+check('supervisor adds a vehicle', Boolean(vehicle))
+check('driver sees vehicles', (await dri.sb.from('vehicles').select('*').eq('id', vehicle.id)).data.length === 1)
+await dri.sb.from('vehicles').delete().eq('id', vehicle.id)
+check('driver cannot delete one', (await sup.sb.from('vehicles').select('*').eq('id', vehicle.id)).data.length === 1)
+check('treasurer sees no vehicle', (await tre.sb.from('vehicles').select('*')).data.length === 0)
+const incidentId = crypto.randomUUID()
+const incident = { id: incidentId, vehicle_id: vehicle.id, kind: 'BREAKDOWN', description: 'Pneu crevé' }
+await dri.incidents.report(incident, [jpeg(5)])
+const mine = (await sup.incidents.list()).find((i) => i.id === incidentId)
+check('the supervisor of the driver sees the incident', mine?.plate === vehicle.plate && mine?.reporter_name.startsWith('dri'), mine)
+check('and its photo', Object.keys(await sup.incidents.photoUrls(mine.photos)).length === 1)
+await refuses('treasurer cannot report', tre.incidents.report({ ...incident, id: crypto.randomUUID() }, []), 'FORBIDDEN')
+await dri.sb.from('incidents').update({ status: 'RESOLVED', resolution: 'x' }).eq('id', incidentId)
+check('driver cannot close it', (await dri.incidents.list())[0].status === 'OPEN')
+await sup.incidents.resolve(incidentId, 'Pneu remplacé')
+check('supervisor closes it', (await dri.incidents.list())[0].resolved_by_name.startsWith('sup'))
+
+// --- error log
+await dri.errors.report({ source: 'client', code: 'TEST', message: `test ${tag}`, stack: 'at x', route: '#/', context: { a: 1 }, user_agent: 'node', request_id: null })
+check('administrator reads the error', (await admin.errors.list()).some((e) => e.message === `test ${tag}` && e.user_id === dri.id))
+check('others do not', (await dri.errors.list()).length === 0)
+const bad = await dri.sb.functions.invoke('api/nowhere', { body: {} })
+check('unknown route is a clean 404', bad.error?.context?.status === 404)
+
+await sup.sb.from('vehicles').delete().eq('id', vehicle.id)
+console.log(failures ? `\n${failures} failure(s)` : '\nAll checks passed')
+process.exit(failures ? 1 : 0)

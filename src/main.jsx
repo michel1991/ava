@@ -1,11 +1,24 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import { installErrorReporter } from './lib/errorReporter.js'
+import { ErrorBoundary } from './modules/shared/ui/components.jsx'
 import './index.css'
+
+installErrorReporter()
+// Une page ouverte avant une mise en ligne demande des fichiers qui n'existent plus : on recharge, une seule fois.
+addEventListener('vite:preloadError', (e) => {
+  if (sessionStorage.getItem('reloaded-for-update')) return
+  sessionStorage.setItem('reloaded-for-update', '1')
+  e.preventDefault()
+  location.reload()
+})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 )
 

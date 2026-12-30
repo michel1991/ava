@@ -3,4 +3,8 @@
 window.APP_CONFIG = {
   // SUPABASE_URL: 'https://xxxxxxxx.supabase.co',
   // SUPABASE_ANON_KEY: 'eyJhbGciOi...',
+  // ENVIRONMENT: 'production',
+  FEATURES: {
+    remittances: true, // false = retour immédiat aux écrans de la version 1
+  },
 }

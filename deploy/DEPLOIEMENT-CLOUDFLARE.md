@@ -1,0 +1,65 @@
+# Mettre en production : Cloudflare Pages et Supabase
+
+Cloudflare Pages sert le site. Supabase en ligne garde les comptes, les données, les photos et exécute la fonction serveur.
+L'ordre compte : **base, puis fonction, puis site**. La version 1 en ligne continue de fonctionner à chaque étape.
+
+## 1. La base
+
+1. **Faites une sauvegarde.** Dans Supabase, bouton **Connect** : copiez l'adresse « Session pooler », puis
+   `pg_dump "<adresse>" -Fc -f avant-v2.dump`.
+2. **SQL Editor > New query**. Nouveau projet : exécutez d'abord `supabase/schema.sql`. Projet déjà utilisé en version 1 : **ne le relancez pas**.
+3. Exécutez `supabase/remittances.sql`. Il s'applique en entier ou pas du tout. S'il manque un droit, il s'arrête en le nommant.
+
+Vos comptes existants deviennent administrateurs, pour que personne ne perde d'accès. Donnez ensuite à chacun son rôle dans
+**Admin > Comptes**. Sur un projet neuf, créez votre compte dans **Authentication > Users** : le premier est administrateur.
+
+Gardez **Allow new users to sign up** désactivé (Authentication > Sign In / Providers).
+
+## 2. La fonction serveur
+
+```bash
+npx supabase login
+npx supabase functions deploy api --use-api --project-ref <reference-du-projet>
+```
+
+La référence est dans l'adresse du projet : `https://<reference>.supabase.co`. Aucun secret à saisir, Supabase les fournit.
+
+Sans terminal : **Edge Functions > Deploy a new function > Via Editor**, nommez-la `api`, collez le contenu de
+`dist-functions/dashboard/index.js` (environ 520 lignes, seulement le code de l'application), déployez, puis désactivez la vérification JWT dans les réglages de la fonction
+(la fonction vérifie elle-même le compte).
+
+Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.0.1"`.
+
+## 3. Le site
+
+1. Dans le site compilé (`site-cloudflare-v2.0.1.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` :
+   ```js
+   window.APP_CONFIG = {
+     SUPABASE_URL: 'https://<reference>.supabase.co',
+     SUPABASE_ANON_KEY: '<clé anon ou publishable>',
+     ENVIRONMENT: 'production',
+     FEATURES: { remittances: true },
+   }
+   ```
+   Cette clé est publique par nature. N'y mettez **jamais** la clé `service_role` ou `secret`.
+2. Dans Cloudflare, **Workers & Pages** > votre projet > **Create a new deployment**. Choisissez d'abord **Preview** et déposez le dossier :
+   vous testez la version 2 à une adresse à part, pendant que vos utilisateurs restent sur la version 1.
+   Attention, l'aperçu utilise la vraie base : ce que vous y saisissez est réel.
+3. Si tout va bien, recommencez avec **Production**.
+
+En ligne de commande : `npx wrangler pages deploy dist --project-name <projet>`, avec `--branch=essai` pour l'aperçu.
+
+## 4. Revenir en arrière
+
+| Problème | Action | Effet |
+|---|---|---|
+| Le nouveau module gêne | `remittances: false` dans `config.js`, puis nouveau déploiement | Écrans de la version 1 |
+| Le site ne va pas | Projet > **Deployments** > menu à trois points d'un ancien déploiement > **Rollback** | Le site précédent revient tout de suite, `config.js` compris |
+| Les règles d'accès gênent | Exécutez `supabase/remittances.rollback.sql` dans SQL Editor | Règles de la version 1. Aucune donnée supprimée, réversible avec `remittances.sql` |
+
+La version 1 du site fonctionne sur la base de la version 2 : dans la plupart des cas, la deuxième ligne suffit.
+
+## 5. Voir les erreurs
+
+**Admin > Erreurs** réunit les erreurs des téléphones et de la fonction serveur. Les journaux complets de la fonction sont dans
+Supabase, **Edge Functions > api > Logs**. L'identifiant `requestId` d'une erreur permet de la retrouver.

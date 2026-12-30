@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
+import { reportError } from '../lib/errorReporter.js'
 import { fmtDate } from '../lib/image.js'
+import { useCan } from '../modules/access/ui/session.jsx'
 import { StatusBadge } from './ui.jsx'
 
 export default function Vehicles() {
+  const can = useCan()
   const [list, setList] = useState(null)
   const [latest, setLatest] = useState({})
   const [form, setForm] = useState({ plate: '', model: '', color: '' })
@@ -12,7 +15,7 @@ export default function Vehicles() {
   const load = () =>
     Promise.all([store.listVehicles(), store.latestByVehicle()])
       .then(([v, l]) => (setList(v), setLatest(l)))
-      .catch(() => setErr('Impossible de charger les véhicules. Vérifiez la connexion.'))
+      .catch((e) => (reportError(e), setErr('Impossible de charger les véhicules. Vérifiez la connexion.')))
   useEffect(() => void load(), [])
 
   async function add(e) {
@@ -23,7 +26,8 @@ export default function Vehicles() {
       await store.addVehicle({ plate, model: form.model.trim(), color: form.color.trim() })
       setForm({ plate: '', model: '', color: '' })
       load()
-    } catch {
+    } catch (e) {
+      reportError(e)
       setErr('Ajout impossible.')
     }
   }
@@ -57,10 +61,10 @@ export default function Vehicles() {
             <StatusBadge inspection={latest[v.id]} />
           </a>
         ))}
-        {list && !list.length && <p className="text-neutral-500">Aucun véhicule. Ajoutez le premier ci-dessous.</p>}
+        {list && !list.length && <p className="text-neutral-500">Aucun véhicule. {can('vehicle.manage') && 'Ajoutez le premier ci-dessous.'}</p>}
       </div>
 
-      <form onSubmit={add} className="card grid gap-3 sm:grid-cols-4 sm:items-end">
+      {can('vehicle.manage') && <form onSubmit={add} className="card grid gap-3 sm:grid-cols-4 sm:items-end">
         <h2 className="text-xl font-bold sm:col-span-4">Ajouter un véhicule</h2>
         {[
           ['plate', 'Immatriculation', 'LT 123 AB'],
@@ -73,7 +77,7 @@ export default function Vehicles() {
           </label>
         ))}
         <button className="btn btn-main">Ajouter</button>
-      </form>
+      </form>}
     </div>
   )
 }

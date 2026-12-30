@@ -1,21 +1,15 @@
 // Accès aux données. Une seule interface, deux moteurs :
 //  - Supabase (production) : comptes, base partagée, photos dans le stockage privé ;
 //  - démo (aucune configuration) : tout reste dans ce navigateur (IndexedDB).
-import { createClient } from '@supabase/supabase-js'
+import { DEMO, supabase } from './supabaseClient.js'
+import { uuid as uid } from './uuid.js'
 
-// Configuration : d'abord public/config.js (lu au démarrage, remplaçable sans recompiler,
-// par exemple par une ConfigMap Kubernetes), sinon les variables du fichier .env.
-const CFG = globalThis.APP_CONFIG || {}
-const URL_ = CFG.SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL
-const KEY = CFG.SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
-export const DEMO = !URL_ || !KEY
-
-const uid = () => crypto.randomUUID()
+export { DEMO }
 const byDateDesc = (a, b) => (a.created_at < b.created_at ? 1 : -1)
 
 /* ------------------------------------------------------------------ Supabase */
 function supabaseStore() {
-  const sb = createClient(URL_, KEY)
+  const sb = supabase
   const ok = ({ data, error }) => {
     if (error) throw error
     return data

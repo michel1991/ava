@@ -1,0 +1,48 @@
+# The server function (Supabase Edge Runtime): the business rules of the remittances run here.
+# RELEASE = folder of the compiled version, see 20-build-job.yaml. Keep it equal to the one in 30-web.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: functions
+  namespace: vehicle-control
+spec:
+  selector: { app: functions }
+  ports: [{ name: http, port: 9000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: functions
+  namespace: vehicle-control
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: functions } }
+  template:
+    metadata: { labels: { app: functions } }
+    spec:
+      # Kubernetes would otherwise inject <SERVICE>_PORT variables that these programs mistake for settings.
+      enableServiceLinks: false
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      containers:
+        - name: functions
+          image: supabase/edge-runtime:v1.82.0
+          args: ["start", "--main-service", "/releases/$(RELEASE)/functions/api"]
+          ports: [{ name: http, containerPort: 9000 }]
+          env:
+            - { name: RELEASE, value: "2.0.1" }
+            - { name: SUPABASE_URL, value: "http://web" }
+            - name: SUPABASE_SERVICE_ROLE_KEY
+              valueFrom: { secretKeyRef: { name: supabase, key: SERVICE_ROLE_KEY } }
+          startupProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 5, failureThreshold: 120 }
+          readinessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 20, failureThreshold: 6 }
+          # Enough for daily use. After several hundred sends in a row it can run out and restart by itself
+          # (a resend is safe). If "kubectl get pods" shows restarts, write 192Mi on both lines.
+          resources:
+            requests: { cpu: 20m, memory: 128Mi }
+            limits: { memory: 128Mi }
+          volumeMounts: [{ name: releases, mountPath: /releases, readOnly: true }]
+      volumes:
+        - name: releases
+          persistentVolumeClaim: { claimName: releases }

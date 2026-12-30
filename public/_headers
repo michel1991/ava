@@ -1,0 +1,14 @@
+# Règles d'en-têtes pour Cloudflare Pages (ignoré par les autres hébergeurs).
+# Fichiers avec empreinte dans le nom : cache d'un an.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Modèle IA : cache d'une semaine (10 Mo, téléchargé une seule fois par téléphone).
+/models/*
+  Cache-Control: public, max-age=604800
+
+# Toujours relus : configuration Supabase et service worker.
+/config.js
+  Cache-Control: no-store
+/sw.js
+  Cache-Control: no-cache

@@ -5,15 +5,32 @@ On photographie toujours les mêmes zones (avant, côtés, arrière, intérieur,
 dégâts sur la carrosserie et signale en rouge ceux qui n'étaient pas là au contrôle précédent.
 
 - Fonctionne sur Android, iPhone et ordinateur, dans le navigateur. S'installe sur l'écran d'accueil comme une appli.
-- Plusieurs comptes (vous, votre collaborateur) qui voient les mêmes véhicules et le même historique.
-- Gratuit : hébergement Netlify ou Vercel, données sur Supabase (offre gratuite), IA exécutée sur le téléphone.
+- Plusieurs comptes, avec des droits que l'administrateur règle lui-même.
+- Gratuit : hébergement Cloudflare Pages, données sur Supabase (offre gratuite), IA exécutée sur le téléphone.
+
+## Version 2 : recettes, chauffeurs, incidents et droits
+
+1. Le **superviseur** reçoit l'argent, saisit le montant et le photographie. Le chauffeur coche « Lu et approuvé » et signe
+   sur le téléphone du superviseur. La recette est **envoyée**.
+2. Le **trésorier** compte l'argent, le photographie et confirme. La recette est **réceptionnée**. Le commentaire est
+   facultatif, sauf si le montant compté est différent.
+3. Le **chauffeur** voit ses recettes et déclare ses incidents (panne, accident, dégât, autre).
+4. L'**administrateur** voit tout. Il coche ce que chaque rôle peut faire, crée d'autres rôles et gère les comptes.
+
+Une règle ne se règle pas : la personne qui envoie une recette ne peut jamais la réceptionner elle-même. Une recette
+réceptionnée ne se modifie plus, et chaque action est gardée dans un journal.
+
+Par défaut l'administrateur consulte, mais n'envoie pas et ne réceptionne pas. Il peut se donner ces droits dans **Admin > Rôles et droits**.
+
+**Erreurs de code.** Toute erreur imprévue, sur un téléphone ou sur le serveur, arrive dans **Admin > Erreurs** avec le fichier et
+la ligne d'origine, la page, le compte et la version. Sans réseau, elle est gardée puis envoyée au retour de la connexion.
 
 ## Ce qui la rend simple
 
 | Brique | Rôle | Pourquoi |
 |---|---|---|
-| React + Vite + Tailwind | L'interface | Un seul dossier `src/`, 10 fichiers, pas de bibliothèque de routage ni de gestion d'état |
-| Supabase | Comptes, base de données, photos | Pas de serveur à écrire : un seul fichier SQL (`supabase/schema.sql`) |
+| React + Vite + Tailwind | L'interface | Un seul dossier `src/`, pas de bibliothèque de routage ni de gestion d'état |
+| Supabase | Comptes, base de données, photos | Deux fichiers SQL et une petite fonction serveur (`supabase/`) |
 | ONNX Runtime Web + modèle YOLO | Détection des dégâts | Tourne dans le navigateur : pas de serveur IA, pas de coût par photo |
 | Service worker de 30 lignes | Appli installable, ouverture même avec un réseau faible | Pas de plugin |
 
@@ -37,34 +54,16 @@ npm install
 npm run dev
 ```
 
-## Mise en ligne (environ 15 minutes, une seule fois)
+## Déployer
 
-### 1. Créer la base Supabase (gratuit)
+| Environnement | Guide |
+|---|---|
+| Local, sur votre cluster kubeadm, avec Supabase dans le cluster | [deploy/DEPLOIEMENT-KUBERNETES.md](deploy/DEPLOIEMENT-KUBERNETES.md) |
+| Production, sur Cloudflare Pages et Supabase en ligne | [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md) |
 
-1. Créez un compte sur [supabase.com](https://supabase.com) puis **New project** (région la plus proche : Europe, par exemple).
-2. Ouvrez **SQL Editor > New query**, collez le contenu de `supabase/schema.sql`, cliquez **Run**.
-3. **Authentication > Sign In / Providers > Email** : désactivez **Allow new users to sign up**.
-   Ainsi, personne d'autre que vous ne peut créer de compte.
-4. **Authentication > Users > Add user > Create new user** : créez votre compte puis celui de votre collaborateur
-   (e-mail + mot de passe, cochez **Auto Confirm User**).
-5. **Project Settings > API** : notez la **Project URL** et la clé **anon public**.
+Les deux guides expliquent aussi le retour à la version 1. Aucune donnée n'est supprimée dans ce cas.
 
-### 2. Publier le site (gratuit)
-
-**Netlify, le plus simple :**
-
-1. Sur votre ordinateur : copiez `.env.example` en `.env`, collez-y l'URL et la clé, puis lancez `npm install` et `npm run build`.
-2. Allez sur [app.netlify.com/drop](https://app.netlify.com/drop) et glissez-y le dossier `dist`.
-3. Netlify vous donne une adresse en `https://…netlify.app`. C'est votre appli.
-
-**Ou avec GitHub (mises à jour automatiques) :** mettez ce dossier sur GitHub, puis importez-le dans Netlify ou Vercel.
-Réglages : commande `npm run build`, dossier `dist`, et ajoutez les variables `VITE_SUPABASE_URL` et
-`VITE_SUPABASE_ANON_KEY` dans les paramètres du site.
-
-La clé « anon » n'est pas secrète : elle est faite pour être dans le site. La sécurité vient des règles du fichier SQL,
-qui n'ouvrent les données qu'aux personnes connectées.
-
-### 3. Installer sur les téléphones
+### Installer sur les téléphones
 
 Ouvrez l'adresse du site, connectez-vous, puis :
 - **Android (Chrome)** : menu ⋮ > **Ajouter à l'écran d'accueil**.
@@ -92,93 +91,38 @@ la décision reste humaine (les photos avant / après sont toujours affichées).
 
 ## Organisation du code
 
+Le code et les tables sont en anglais. Les nouveaux modules suivent l'architecture hexagonale :
+
 ```
-src/
-  App.jsx                   navigation (#/, #/v/<id>, #/v/<id>/nouveau, #/i/<id>) et en-tête
-  lib/store.js              accès aux données : Supabase, ou mode démo dans le navigateur
-  lib/detect.js             IA : chargement du modèle, détection, « nouveau ou connu ? »
-  lib/image.js              réduction des photos, formats de date
-  lib/zones.js              les 6 zones photographiées (à modifier ici si besoin)
-  components/
-    Login.jsx               connexion
-    Vehicles.jsx            liste des véhicules, ajout
-    VehicleView.jsx         fiche véhicule, historique
-    NewInspection.jsx       nouveau contrôle : photos, détection, enregistrement
-    Camera.jsx              caméra avec calque fantôme
-    InspectionView.jsx      résultat : schéma, photos avant / après, dégâts
-    ui.jsx                  schéma de la voiture, badges, photo avec cadres
-supabase/schema.sql         tables, règles d'accès, stockage des photos
-scripts/export_model.py     conversion d'un modèle YOLO pour l'appli
-public/                     icônes, manifeste PWA, service worker, modèle IA
+src/modules/
+  remittances/
+    domain/                 règles métier pures : montant, statuts, transitions
+    application/            cas d'usage (envoyer, réceptionner, annuler) et ports
+    adapters/               Supabase
+    ui/                     écrans
+  access/                   rôles, droits, comptes
+  drivers/  incidents/  monitoring/   chauffeurs, incidents, journal des erreurs
+  backend/                  choix de l'adaptateur : Supabase, ou mode démo dans le navigateur
+  shared/                   erreurs, HTTP, composants communs
+src/App.jsx                 navigation selon les droits du compte
+src/components/  src/lib/   version 1 : véhicules, contrôles, caméra, IA
+supabase/
+  schema.sql                tables de la version 1, inchangé
+  remittances.sql           tables, droits et règles de la version 2 (peut être relancé)
+  remittances.rollback.sql  retour aux règles de la version 1, sans rien supprimer
+  functions/api/            fonction serveur : relie HTTP aux cas d'usage
+deploy/                     guides et fichiers YAML Kubernetes
+tests/                      règles métier, architecture, HTTP, installation complète
+```
+
+Un test (`tests/architecture.test.js`) échoue si le domaine importe React, Supabase ou un écran.
+
+```bash
+npm test                    # quelques secondes, sans installation
+npm run test:stack          # contre une vraie installation d'essai, jamais la production (voir tests/integration/stack.mjs)
+npm run build               # dist/ (site) et dist-functions/ (fonction serveur : dashboard/ pour Supabase en ligne, api/ pour Kubernetes)
 ```
 
 ## Licence
 
 MIT : vous pouvez utiliser, modifier et redistribuer ce code librement.
-
-## Déployer sur un Kubernetes local (minikube, kind, k3s, Docker Desktop)
-
-Aucune image à construire : on utilise les images officielles `node` et `nginx`, des volumes et des ConfigMaps.
-Tout est dans `deploy/k8s/`.
-
-```
- votre dossier ──(volume source, lecture seule)──> pod Node : npm ci + npm run build
-                                                          │
-                                                   (volume site)
-                                                          ▼
- nginx.conf + config.js ──(ConfigMaps)──────────> pod Nginx ──> Service :30080
-```
-
-| Fichier | Rôle |
-|---|---|
-| `namespace.yaml` | Espace `controle-vehicule` |
-| `volumes.yaml` | Volume « source » (le dossier du projet) et volume « site » (le résultat compilé, dans `/data/controle-site` sur le nœud), déclarés à la main : aucune StorageClass requise |
-| `build-job.yaml` | Pod Node (Job) : compile le code et dépose le site dans le volume |
-| `nginx.yaml` | Pod Nginx : sert le volume ; sa config et celle de l'appli sont montées depuis des ConfigMaps |
-| `nginx.conf` | Configuration Nginx, devenue la ConfigMap `controle-nginx` |
-| `config.js` | Adresse et clé Supabase (vides = mode démo), devenue la ConfigMap `controle-config` |
-| `service.yaml` | Accès sur le port 30080 du nœud (NodePort) |
-| `ingress.yaml` | Facultatif : accès par `http://controle.local` |
-| `kustomization.yaml` | Assemble le tout et fabrique les deux ConfigMaps à partir des fichiers |
-
-### 1. Rendre le dossier du projet visible du cluster
-
-Dans `volumes.yaml`, le chemin est `/src/inspection-vehicule`.
-
-- **minikube** : laissez tourner dans un terminal `minikube mount "$PWD":/src/inspection-vehicule`.
-- **kind** : créez le cluster avec ce montage :
-  ```yaml
-  kind: Cluster
-  apiVersion: kind.x-k8s.io/v1alpha4
-  nodes:
-    - role: control-plane
-      extraMounts:
-        - hostPath: /chemin/vers/inspection-vehicule
-          containerPath: /src/inspection-vehicule
-  ```
-- **k3s, Docker Desktop** : remplacez `/src/inspection-vehicule` par le chemin réel du dossier dans `volumes.yaml`.
-
-### 2. Déployer
-
-```bash
-# Renseignez Supabase dans deploy/k8s/config.js (ou laissez vide pour le mode démo)
-kubectl apply -k deploy/k8s
-kubectl -n controle-vehicule logs -f job/controle-build     # compilation (environ 1 minute)
-kubectl -n controle-vehicule get pods                       # Nginx passe « Ready » une fois le site déposé
-kubectl -n controle-vehicule port-forward svc/controle-web 8080:80   # puis http://localhost:8080
-```
-
-### Au quotidien
-
-- **Changer Supabase ou Nginx** : modifiez `config.js` ou `nginx.conf`, puis `kubectl apply -k deploy/k8s`.
-  Les ConfigMaps changent de nom à chaque modification, donc le pod Nginx redémarre tout seul.
-- **Après une modification du code** : relancez la compilation, Nginx sert le nouveau site sans redémarrer.
-  ```bash
-  kubectl -n controle-vehicule delete job controle-build && kubectl apply -k deploy/k8s
-  ```
-
-**Caméra sur téléphone :** les navigateurs n'autorisent la caméra en direct qu'en HTTPS (ou sur `localhost`).
-Sur le réseau local en HTTP, le bouton « Choisir une photo » reste disponible et ouvre l'appareil photo du téléphone,
-mais sans le calque fantôme. Pour l'avoir, servez l'appli en HTTPS (Ingress avec certificat, ou un tunnel).
-
-**Supabase** reste dans le cloud (offre gratuite) : le cluster ne sert que le site.

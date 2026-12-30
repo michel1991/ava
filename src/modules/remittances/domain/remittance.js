@@ -1,0 +1,101 @@
+import { fail } from '../../shared/errors.js'
+import { assertCan } from '../../access/domain/permissions.js'
+import { money } from './money.js'
+
+export const STATUS = { SENT: 'SENT', RECEIVED: 'RECEIVED', CANCELLED: 'CANCELLED' }
+export const OVERDUE_AFTER_HOURS = 24
+export const MAX_AGE_DAYS = 7
+export const CONSENT = 'Lu et approuvé'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const text = (v, max = 1000) => {
+  const s = String(v ?? '').trim()
+  if (s.length > max) fail('TEXT_TOO_LONG', `Text is limited to ${max} characters`)
+  return s || null
+}
+
+// "SENT" is the first state: nothing exists before the driver has signed.
+export function sendRemittance({ id, actor, driver, businessDate, declaredAmount, consent, handoverPhoto, signature, now }) {
+  assertCan(actor, 'remittance.send')
+  if (!UUID.test(id ?? '')) fail('INVALID_ID')
+  if (!driver?.isActive) fail('DRIVER_NOT_FOUND')
+  if (driver.supervisorId && driver.supervisorId !== actor.id) fail('NOT_YOUR_DRIVER')
+  if (driver.userId && driver.userId === actor.id) fail('SAME_PERSON', 'A driver cannot collect their own cash')
+  assertBusinessDate(businessDate, now)
+  if (consent !== true) fail('CONSENT_REQUIRED')
+  if (!handoverPhoto) fail('PHOTO_REQUIRED')
+  if (!signature) fail('SIGNATURE_REQUIRED')
+  return Object.freeze({
+    id: id.toLowerCase(),
+    driverId: driver.id,
+    driverName: driver.fullName,
+    supervisorId: actor.id,
+    supervisorName: actor.name,
+    businessDate,
+    declaredAmount: money(declaredAmount),
+    handoverPhoto,
+    signature,
+    signedAt: now.toISOString(),
+    status: STATUS.SENT,
+  })
+}
+
+export function receiveRemittance(remittance, { actor, receivedAmount, receiptPhoto, comment, now }) {
+  assertCan(actor, 'remittance.receive')
+  // Fixed rule, whatever the configured permissions: two people handle every remittance.
+  if (remittance.supervisorId === actor.id) fail('SAME_PERSON', 'The sender cannot receive the same remittance')
+  assertStillSent(remittance)
+  if (!receiptPhoto) fail('PHOTO_REQUIRED')
+  const amount = money(receivedAmount, { allowZero: false })
+  const note = text(comment)
+  if (amount !== remittance.declaredAmount && !note) fail('COMMENT_REQUIRED', 'A discrepancy must be explained')
+  return Object.freeze({
+    ...remittance,
+    status: STATUS.RECEIVED,
+    treasurerId: actor.id,
+    treasurerName: actor.name,
+    receivedAmount: amount,
+    receiptPhoto,
+    comment: note,
+    receivedAt: now.toISOString(),
+  })
+}
+
+export function cancelRemittance(remittance, { actor, reason, now }) {
+  assertCan(actor, 'remittance.cancel')
+  assertStillSent(remittance)
+  const why = text(reason)
+  if (!why) fail('REASON_REQUIRED')
+  return Object.freeze({
+    ...remittance,
+    status: STATUS.CANCELLED,
+    cancelledBy: actor.id,
+    cancelledByName: actor.name,
+    cancelReason: why,
+    cancelledAt: now.toISOString(),
+  })
+}
+
+export const discrepancy = (r) => (r.status === STATUS.RECEIVED ? r.receivedAmount - r.declaredAmount : 0)
+
+export const isOverdue = (r, now = new Date()) =>
+  r.status === STATUS.SENT && now - new Date(r.signedAt) > OVERDUE_AFTER_HOURS * 3_600_000
+
+// What the signature commits to. Key order is fixed, so the hash can be recomputed later.
+export const signedContent = (r, photoHash, signatureHash) =>
+  JSON.stringify([
+    r.id, r.driverId, r.driverName, r.supervisorId, r.businessDate, r.declaredAmount,
+    r.signedAt, CONSENT, photoHash, signatureHash,
+  ])
+
+function assertStillSent(r) {
+  if (r.status !== STATUS.SENT) fail('ALREADY_PROCESSED', `Remittance is ${r.status}`, { status: r.status })
+}
+
+function assertBusinessDate(d, now) {
+  const time = /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') ? Date.parse(d) : NaN
+  // One day of tolerance: the server runs in UTC, users may be ahead of it.
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== d) fail('INVALID_DATE')
+  if (time > now.getTime() + 86_400_000) fail('DATE_IN_FUTURE')
+  if (time < Date.parse(now.toISOString().slice(0, 10)) - MAX_AGE_DAYS * 86_400_000) fail('DATE_TOO_OLD')
+}

@@ -13,8 +13,10 @@ export default function Login() {
     setErr('')
     try {
       await store.signIn(email.trim(), password)
-    } catch {
-      setErr('E-mail ou mot de passe incorrect.')
+    } catch (e) {
+      if (e.code === 'invalid_credentials') setErr('E-mail ou mot de passe incorrect.')
+      else if (e.code === 'user_banned') setErr('Ce compte est désactivé.')
+      else setErr(`Connexion impossible : le serveur ne répond pas correctement (${e.code || e.status || 'réseau'}).`)
     }
     setBusy(false)
   }
@@ -38,7 +40,7 @@ export default function Login() {
         <button className="btn btn-main" disabled={busy}>
           {busy ? 'Connexion…' : 'Se connecter'}
         </button>
-        <p className="text-sm text-neutral-500">Les comptes sont créés par le propriétaire dans Supabase.</p>
+        <p className="text-sm text-neutral-500">Les comptes sont créés par l’administrateur.</p>
       </form>
     </div>
   )

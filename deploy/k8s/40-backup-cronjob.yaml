@@ -1,0 +1,47 @@
+# Every night at 02:00 UTC: database and files, kept 14 days in /var/lib/vehicle-control/backups on the node.
+# Copy that folder to another machine regularly: a backup on the same disk does not survive the disk.
+# Right now: kubectl -n vehicle-control create job backup-now --from=cronjob/backup
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: vehicle-control
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+          containers:
+            - name: backup
+              image: supabase/postgres:17.6.1.136
+              command: ["bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  # The network policy can take a few seconds to let a new pod in: wait for the database.
+                  for i in $(seq 1 30); do pg_isready -q -h db && break; sleep 2; done
+                  rm -f /backups/*.part
+                  name=/backups/$(date -u +%Y%m%d-%H%M%S)
+                  pg_dump -h db -U supabase_admin -d postgres -Fc -f "$name.dump.part"
+                  tar -C /files -czf "$name.files.tgz.part" .
+                  mv "$name.dump.part" "$name.dump"; mv "$name.files.tgz.part" "$name.files.tgz"
+                  find /backups -type f -mtime +14 -delete
+                  ls -lh /backups
+              env:
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+                - { name: files, mountPath: /files, readOnly: true }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: backups }
+            - name: files
+              persistentVolumeClaim: { claimName: files }

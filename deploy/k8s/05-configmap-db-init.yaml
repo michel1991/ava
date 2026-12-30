@@ -1,0 +1,21 @@
+# Run by the PostgreSQL image on its very first start only (empty data folder).
+# Same files as Supabase's official docker setup, without the services this app does not use.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-init
+  namespace: vehicle-control
+data:
+  99-roles.sql: |
+    \set pgpass `echo "$POSTGRES_PASSWORD"`
+    ALTER USER authenticator WITH PASSWORD :'pgpass';
+    ALTER USER supabase_auth_admin WITH PASSWORD :'pgpass';
+    ALTER USER supabase_storage_admin WITH PASSWORD :'pgpass';
+  99-privileges.sql: |
+    -- New tables stay closed until access is granted explicitly, as on hosted Supabase.
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+      REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM anon, authenticated, service_role;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+      REVOKE USAGE, SELECT, UPDATE ON SEQUENCES FROM anon, authenticated, service_role;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+      REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, service_role;

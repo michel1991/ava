@@ -1,0 +1,68 @@
+# PostgreSQL, with the extensions and roles Supabase needs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: vehicle-control
+spec:
+  selector: { app: db }
+  ports: [{ name: postgres, port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  namespace: vehicle-control
+spec:
+  serviceName: db
+  replicas: 1
+  selector: { matchLabels: { app: db } }
+  template:
+    metadata: { labels: { app: db } }
+    spec:
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      terminationGracePeriodSeconds: 60
+      initContainers:
+        # The image keeps its generated encryption key next to its settings: that folder must persist too.
+        - name: settings
+          image: supabase/postgres:17.6.1.136
+          command: ["sh", "-c", "[ -e /target/supautils.conf ] || cp -a /etc/postgresql-custom/. /target/"]
+          volumeMounts: [{ name: data, mountPath: /target, subPath: settings }]
+      containers:
+        - name: postgres
+          image: supabase/postgres:17.6.1.136
+          # Small settings for a small cluster (the image uses 128MB and 100 connections).
+          args: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "shared_buffers=64MB", "-c", "max_connections=60"]
+          ports: [{ name: postgres, containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_HOST, value: /var/run/postgresql }
+            - { name: POSTGRES_DB, value: postgres }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }
+          startupProbe:
+            exec: { command: ["pg_isready", "-U", "postgres", "-h", "localhost"] }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "postgres", "-h", "localhost"] }
+            periodSeconds: 5
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "postgres", "-h", "localhost"] }
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data, subPath: data }
+            - { name: data, mountPath: /etc/postgresql-custom, subPath: settings }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d/init-scripts/99-roles.sql, subPath: 99-roles.sql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d/migrations/99-privileges.sql, subPath: 99-privileges.sql }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: db }
+        - name: init
+          configMap: { name: db-init }

@@ -1,0 +1,56 @@
+# Photos and signatures (Supabase Storage), kept as files on the node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage
+  namespace: vehicle-control
+spec:
+  selector: { app: storage }
+  ports: [{ name: http, port: 5000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storage
+  namespace: vehicle-control
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: storage } }
+  template:
+    metadata: { labels: { app: storage } }
+    spec:
+      # Kubernetes would otherwise inject <SERVICE>_PORT variables that these programs mistake for settings.
+      enableServiceLinks: false
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      containers:
+        - name: storage
+          image: supabase/storage-api:v1.112.8
+          ports: [{ name: http, containerPort: 5000 }]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }
+            - name: AUTH_JWT_SECRET
+              valueFrom: { secretKeyRef: { name: supabase, key: JWT_SECRET } }
+            - name: ANON_KEY
+              valueFrom: { secretKeyRef: { name: supabase, key: ANON_KEY } }
+            - name: SERVICE_KEY
+              valueFrom: { secretKeyRef: { name: supabase, key: SERVICE_ROLE_KEY } }
+            - { name: DATABASE_URL, value: "postgres://supabase_storage_admin:$(POSTGRES_PASSWORD)@db:5432/postgres" }
+            - { name: STORAGE_BACKEND, value: file }
+            - { name: FILE_STORAGE_BACKEND_PATH, value: /var/lib/storage }
+            - { name: GLOBAL_S3_BUCKET, value: files }
+            - { name: TENANT_ID, value: local }
+            - { name: REGION, value: local }
+            - { name: FILE_SIZE_LIMIT, value: "10485760" }
+            - { name: ENABLE_IMAGE_TRANSFORMATION, value: "false" }
+          readinessProbe: { httpGet: { path: /status, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /status, port: http }, periodSeconds: 20, initialDelaySeconds: 60 }
+          # Enough for the photos of the app (about 250 KB each). If this pod restarts, write 192Mi on both lines.
+          resources:
+            requests: { cpu: 20m, memory: 128Mi }
+            limits: { memory: 128Mi }
+          volumeMounts: [{ name: files, mountPath: /var/lib/storage }]
+      volumes:
+        - name: files
+          persistentVolumeClaim: { claimName: files }

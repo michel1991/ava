@@ -16,3 +16,22 @@ body { @apply bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:tex
 .plate { @apply inline-block rounded-md border-2 border-neutral-900 bg-white px-2 font-bold tracking-wider text-neutral-900; }
 .badge { @apply inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold; }
 :focus-visible { outline: 3px solid var(--color-taxi); outline-offset: 2px; }
+
+/* Version 2 */
+.h1 { @apply text-4xl font-bold leading-none; font-family: "Barlow Condensed", var(--font-sans); }
+.figure { font-family: "Barlow Condensed", var(--font-sans); @apply font-bold leading-none tabular-nums; }
+.muted { @apply text-sm text-neutral-600 dark:text-neutral-400; }
+.label { @apply grid gap-1 text-sm font-semibold; }
+.chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-neutral-300 px-4 font-semibold dark:border-neutral-700; }
+.chip[aria-current], .chip[aria-pressed="true"] { @apply border-neutral-900 bg-neutral-900 text-taxi dark:border-taxi dark:bg-taxi dark:text-neutral-900; }
+/* Rows of chips scroll sideways on a narrow phone instead of pushing the page wider. */
+.chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1; scrollbar-width: none; }
+select.field, input[type="date"].field { @apply appearance-none bg-neutral-50 dark:bg-neutral-900; }
+/* The native arrow disappears with appearance-none */
+select.field {
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23808080' stroke-width='2.5'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 1rem;
+}

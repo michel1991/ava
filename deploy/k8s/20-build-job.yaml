@@ -1,0 +1,55 @@
+# Compiles the project into /releases/<version>/{site,functions}. The version is the one of package.json,
+# so an older version stays on disk and can be served again (see README, "Retour arrière").
+# A Job cannot be modified. To compile again:
+#   kubectl -n vehicle-control delete job build && kubectl apply -f deploy/k8s/20-build-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build
+  namespace: vehicle-control
+spec:
+  backoffLimit: 2
+  template:
+    metadata: { labels: { app: build } }
+    spec:
+      restartPolicy: Never
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      containers:
+        - name: node
+          image: node:22-alpine
+          workingDir: /work
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              tar -C /src --exclude=./node_modules --exclude=./dist --exclude=./dist-functions --exclude=./.git -cf - . | tar -xf -
+              npm ci --no-audit --no-fund
+              npm test
+              npm run build
+              version=$(node -p "require('./package.json').version")
+              out=/releases/$version
+              # Prepared aside, then renamed: visitors never see a half-copied site
+              rm -rf "$out.new" "$out.old"
+              mkdir -p "$out.new"
+              cp -r dist "$out.new/site"
+              cp -r dist-functions "$out.new/functions"
+              if [ -d "$out" ]; then mv "$out" "$out.old"; fi
+              mv "$out.new" "$out"
+              rm -rf "$out.old"
+              echo "Release $version ready. Available: $(ls /releases | tr '\n' ' ')"
+          env:
+            - { name: NODE_OPTIONS, value: "--max-old-space-size=256" }
+          resources:
+            requests: { cpu: 100m, memory: 320Mi }
+          volumeMounts:
+            - { name: source, mountPath: /src, readOnly: true }
+            - { name: work, mountPath: /work }
+            - { name: releases, mountPath: /releases }
+      volumes:
+        - name: source
+          persistentVolumeClaim: { claimName: source, readOnly: true }
+        - name: work
+          emptyDir: {}
+        - name: releases
+          persistentVolumeClaim: { claimName: releases }

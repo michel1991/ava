@@ -1,0 +1,149 @@
+# Volumes. kubeadm installs no StorageClass, so they are declared by hand (class "manual", hostPath).
+# All data sits on ONE node, the one you label:
+#   kubectl label node <node> vehicle-control/data=true
+# Pods that use a volume are then scheduled on that node by Kubernetes itself.
+#
+#   /srv/vehicle-control              the project folder, copied by you on that node (read only)
+#   /var/lib/vehicle-control/releases one folder per compiled version (site + server function)
+#   /var/lib/vehicle-control/db       PostgreSQL data
+#   /var/lib/vehicle-control/files    photos and signatures
+#   /var/lib/vehicle-control/backups  daily backups
+#
+# The sizes below are minimums, for Kubernetes' own accounting: a hostPath folder is not limited by them,
+# it can grow as long as the disk of the node has room. Raising them later needs no data move.
+#
+# "Retain": deleting the namespace never deletes these folders.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vehicle-control-source
+spec:
+  capacity: { storage: 50Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef: { namespace: vehicle-control, name: source }
+  hostPath: { path: /srv/vehicle-control, type: Directory }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: vehicle-control/data, operator: In, values: ["true"] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: source
+  namespace: vehicle-control
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: vehicle-control-source
+  resources: { requests: { storage: 50Mi } }
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vehicle-control-releases
+spec:
+  capacity: { storage: 150Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef: { namespace: vehicle-control, name: releases }
+  hostPath: { path: /var/lib/vehicle-control/releases, type: DirectoryOrCreate }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: vehicle-control/data, operator: In, values: ["true"] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: releases
+  namespace: vehicle-control
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: vehicle-control-releases
+  resources: { requests: { storage: 150Mi } }
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vehicle-control-db
+spec:
+  capacity: { storage: 200Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef: { namespace: vehicle-control, name: db }
+  hostPath: { path: /var/lib/vehicle-control/db, type: DirectoryOrCreate }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: vehicle-control/data, operator: In, values: ["true"] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db
+  namespace: vehicle-control
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: vehicle-control-db
+  resources: { requests: { storage: 200Mi } }
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vehicle-control-files
+spec:
+  capacity: { storage: 300Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef: { namespace: vehicle-control, name: files }
+  hostPath: { path: /var/lib/vehicle-control/files, type: DirectoryOrCreate }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: vehicle-control/data, operator: In, values: ["true"] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: files
+  namespace: vehicle-control
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: vehicle-control-files
+  resources: { requests: { storage: 300Mi } }
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vehicle-control-backups
+spec:
+  capacity: { storage: 300Mi }
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef: { namespace: vehicle-control, name: backups }
+  hostPath: { path: /var/lib/vehicle-control/backups, type: DirectoryOrCreate }
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions: [{ key: vehicle-control/data, operator: In, values: ["true"] }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  namespace: vehicle-control
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: manual
+  volumeName: vehicle-control-backups
+  resources: { requests: { storage: 300Mi } }

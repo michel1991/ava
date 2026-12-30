@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
+import { reportError } from '../lib/errorReporter.js'
 import { fmtDate, fmtNum } from '../lib/image.js'
+import { useCan } from '../modules/access/ui/session.jsx'
 import { CarDiagram, StatusBadge } from './ui.jsx'
 
 export default function VehicleView({ id }) {
+  const can = useCan()
   const [v, setV] = useState(null)
   const [list, setList] = useState([])
   const [err, setErr] = useState('')
@@ -12,7 +15,7 @@ export default function VehicleView({ id }) {
   useEffect(() => {
     Promise.all([store.listVehicles(), store.listInspections(id)])
       .then(([vs, ins]) => (setV(vs.find((x) => x.id === id) || false), setList(ins)))
-      .catch(() => setErr('Chargement impossible. Vérifiez la connexion.'))
+      .catch((e) => (reportError(e), setErr('Chargement impossible. Vérifiez la connexion.')))
   }, [id])
 
   if (err) return <p className="font-semibold text-alert">{err}</p>
@@ -55,7 +58,7 @@ export default function VehicleView({ id }) {
               </div>
             ))}
           </div>
-          <a href={`#/v/${id}/nouveau`} className="btn btn-main text-lg">Nouveau contrôle</a>
+          {can('inspection.create') && <a href={`#/v/${id}/nouveau`} className="btn btn-main text-lg">Nouveau contrôle</a>}
 
           <section className="grid gap-2">
             <h2 className="text-xl font-bold">Historique</h2>
@@ -74,9 +77,9 @@ export default function VehicleView({ id }) {
             ))}
             {!list.length && <p className="text-neutral-500">Faites le premier contrôle : il servira de référence.</p>}
           </section>
-          <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
+          {can('vehicle.manage') && <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
             {sure ? `Confirmer : supprimer le véhicule et ses ${list.length} contrôles` : 'Supprimer ce véhicule'}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

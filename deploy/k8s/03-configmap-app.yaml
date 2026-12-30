@@ -1,0 +1,18 @@
+# config.js: what the browser reads at start-up. Nginx replaces __ANON_KEY__ by the key of the Secret.
+# After a change: kubectl apply -f deploy/k8s/03-configmap-app.yaml   (visible in about a minute, no restart)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: vehicle-control
+data:
+  config.js: |
+    window.APP_CONFIG = {
+      ENVIRONMENT: 'local',
+      // Supabase answers on the same address as the site: nothing to change if the node IP changes.
+      SUPABASE_URL: location.origin,
+      SUPABASE_ANON_KEY: '__ANON_KEY__',
+      FEATURES: {
+        remittances: true, // false = back to the version 1 screens
+      },
+    }

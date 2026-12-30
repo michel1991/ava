@@ -1,0 +1,60 @@
+# Nginx: the site and the entrance to Supabase.
+#   http://<node>:30081    simplest, but browsers block the live camera ("Choisir une photo" still works)
+#   https://<node>:30444   live camera; the certificate is self-signed, so accept the browser's warning once
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: vehicle-control
+spec:
+  type: NodePort
+  selector: { app: web }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 30081 }
+    - { name: https, port: 443, targetPort: https, nodePort: 30444 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: vehicle-control
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      enableServiceLinks: false
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - { name: http, containerPort: 80 }
+            - { name: https, containerPort: 443 }
+          env:
+            - { name: RELEASE, value: "2.0.1" }   # keep equal to 14-functions.yaml
+            - { name: NGINX_ENVSUBST_FILTER, value: "^(RELEASE|ANON_KEY)$" }
+            - name: ANON_KEY
+              valueFrom: { secretKeyRef: { name: supabase, key: ANON_KEY } }
+          # Ready only once the build Job has delivered this release.
+          readinessProbe: { httpGet: { path: /index.html, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 32Mi }
+          volumeMounts:
+            - { name: releases, mountPath: /releases, readOnly: true }
+            - { name: app-config, mountPath: /etc/vehicle-control, readOnly: true }
+            - { name: nginx, mountPath: /etc/nginx/templates, readOnly: true }
+            - { name: tls, mountPath: /etc/nginx/tls, readOnly: true }
+      volumes:
+        - name: releases
+          persistentVolumeClaim: { claimName: releases }
+        - name: app-config
+          configMap: { name: app-config }
+        - name: nginx
+          configMap: { name: web-nginx }
+        - name: tls
+          secret: { secretName: web-tls }

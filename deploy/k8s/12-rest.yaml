@@ -1,0 +1,46 @@
+# The tables as an HTTP API (PostgREST). Row level security decides what each account sees.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rest
+  namespace: vehicle-control
+spec:
+  selector: { app: rest }
+  ports: [{ name: http, port: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rest
+  namespace: vehicle-control
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: rest } }
+  template:
+    metadata: { labels: { app: rest } }
+    spec:
+      # Kubernetes would otherwise inject <SERVICE>_PORT variables that these programs mistake for settings.
+      enableServiceLinks: false
+      # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      containers:
+        - name: rest
+          image: postgrest/postgrest:v14.18
+          ports:
+            - { name: http, containerPort: 3000 }
+            - { name: admin, containerPort: 3001 }
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }
+            - name: PGRST_JWT_SECRET
+              valueFrom: { secretKeyRef: { name: supabase, key: JWT_SECRET } }
+            - { name: PGRST_DB_URI, value: "postgres://authenticator:$(POSTGRES_PASSWORD)@db:5432/postgres" }
+            - { name: PGRST_DB_SCHEMAS, value: public }
+            - { name: PGRST_DB_ANON_ROLE, value: anon }
+            - { name: PGRST_DB_MAX_ROWS, value: "1000" }
+            - { name: PGRST_ADMIN_SERVER_PORT, value: "3001" }
+          readinessProbe: { httpGet: { path: /ready, port: admin }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /live, port: admin }, periodSeconds: 20, initialDelaySeconds: 30 }
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 64Mi }
