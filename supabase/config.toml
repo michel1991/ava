@@ -1,3 +1,5 @@
 # Used by `supabase functions deploy`. Project settings stay in the Supabase dashboard.
 [functions.api]
-verify_jwt = false   # the function checks the caller itself (auth.getUser), with old and new API keys alike
+verify_jwt = false # the function checks the caller itself (auth.getUser), with old and new API keys alike
+entrypoint = "./functions/api/index.js"
+import_map = "./functions/api/deno.json"
