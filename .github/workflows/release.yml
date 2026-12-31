@@ -1,0 +1,29 @@
+# Tient à jour la pull request de version. Quand elle est fusionnée : étiquette, puis mise en production.
+name: Version
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+  # Appelé ici et non par l'étiquette : GitHub ne lance rien pour une étiquette créée par un workflow.
+  deploy:
+    needs: version
+    if: needs.version.outputs.created == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+    secrets: inherit

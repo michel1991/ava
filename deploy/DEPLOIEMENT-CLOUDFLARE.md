@@ -3,6 +3,34 @@
 Cloudflare Pages sert le site. Supabase en ligne garde les comptes, les données, les photos et exécute la fonction serveur.
 L'ordre compte : **base, puis fonction, puis site**. La version 1 en ligne continue de fonctionner à chaque étape.
 
+## Livraison automatique
+
+Une fois les réglages ci-dessous faits, GitHub Actions remplace les étapes 2 et 3. **L'étape 1 (la base) reste manuelle.**
+
+1. Commencez chaque message de commit par `fix:` (2.0.2), `feat:` (2.1.0) ou `feat!:` (3.0.0). `docs:`, `ci:`, `chore:` ne créent pas de version.
+2. Une pull request de version s'ouvre et se met à jour toute seule, avec le numéro et la liste des changements.
+3. Si un fichier `.sql` a changé, exécutez-le d'abord dans Supabase (étape 1).
+4. Fusionnez cette pull request : l'étiquette est créée, puis la fonction et le site sont déployés. Si la fonction ne répond pas
+   dans la bonne version, le site n'est pas modifié.
+
+Pour remettre une ancienne version : **Actions > Mise en production > Run workflow**, avec son étiquette. Seules les versions
+créées par cette chaîne sont possibles, et la base ne revient pas en arrière.
+
+Réglages, dans **Settings > Environments > production** du dépôt :
+
+| Type | Nom | Valeur |
+|---|---|---|
+| Secret | `SUPABASE_ACCESS_TOKEN` | Supabase > Account > Access Tokens |
+| Secret | `CLOUDFLARE_API_TOKEN` | Jeton Cloudflare limité à « Cloudflare Pages : Edit » |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | Identifiant du compte Cloudflare |
+| Variable | `SUPABASE_PROJECT_REF` | La référence du projet |
+| Variable | `SUPABASE_ANON_KEY` | Clé anon ou publishable, jamais `service_role` ou `secret` |
+| Variable | `CLOUDFLARE_PAGES_PROJECT` | Nom du projet Pages |
+| Variable facultative | `CLOUDFLARE_PAGES_BRANCH` | Branche de production du projet Pages, si ce n'est pas `main` |
+| Variable facultative | `REMITTANCES_ENABLED` | `false` pour revenir aux écrans de la version 1 |
+
+Cochez aussi **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**.
+
 ## 1. La base
 
 1. **Faites une sauvegarde.** Dans Supabase, bouton **Connect** : copiez l'adresse « Session pooler », puis
@@ -28,11 +56,11 @@ Sans terminal : **Edge Functions > Deploy a new function > Via Editor**, nommez-
 `dist-functions/dashboard/index.js` (environ 520 lignes, seulement le code de l'application), déployez, puis désactivez la vérification JWT dans les réglages de la fonction
 (la fonction vérifie elle-même le compte).
 
-Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.0.1"`.
+Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.0.1"`. <!-- x-release-please-version -->
 
 ## 3. Le site
 
-1. Dans le site compilé (`site-cloudflare-v2.0.1.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` :
+1. Dans le site compilé (`site-cloudflare-v2.0.1.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` : <!-- x-release-please-version -->
    ```js
    window.APP_CONFIG = {
      SUPABASE_URL: 'https://<reference>.supabase.co',
