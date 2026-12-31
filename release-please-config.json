@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "c1f0c7ea56c62605ba6c1a7d17b577880c2ea39e",
+  "release-type": "node",
+  "include-component-in-tag": false,
+  "changelog-sections": [
+    { "type": "feat", "section": "Nouveautés" },
+    { "type": "fix", "section": "Corrections" },
+    { "type": "perf", "section": "Performances" }
+  ],
+  "packages": {
+    ".": {
+      "extra-files": [
+        "src/version.js",
+        "deploy/k8s/14-functions.yaml",
+        "deploy/k8s/30-web.yaml",
+        "deploy/DEPLOIEMENT-CLOUDFLARE.md"
+      ]
+    }
+  }
+}
