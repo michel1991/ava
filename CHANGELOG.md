@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/michel1991/ava/compare/v2.4.1...v2.5.0) (2027-01-01)
+
+
+### Nouveautés
+
+* **recettes:** demande de vérifier avant de réceptionner une recette ([#26](https://github.com/michel1991/ava/issues/26)) ([380970d](https://github.com/michel1991/ava/commit/380970de0e5b077b6fa9a68e45633f2a7a41c872))
+
 ## [2.4.1](https://github.com/michel1991/ava/compare/v2.4.0...v2.4.1) (2027-01-01)
 
 
