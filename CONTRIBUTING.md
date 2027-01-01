@@ -284,10 +284,10 @@ Passez par une pull request : un commit envoyé directement sur `main` n'est pas
 ## Pull requests
 
 - **Titre** : même format qu'un commit. Son type a le même effet sur la version que le commit le plus important, avec le `!` si un commit en a un.
-- **Fusion** : préférez **Squash and merge**. Avant de confirmer, relisez le titre proposé par GitHub, car c'est lui qui compte.
+- **Fusion** : toujours **Squash and merge**, y compris pour la pull request de version. Avant de confirmer, relisez le titre proposé par GitHub, car c'est lui qui compte.
   S'il n'y a qu'un commit, GitHub propose le message de ce commit et non le titre de la pull request.
   Les lignes `* feat: ...` listées dessous ne sont pas lues : un `!` présent seulement dans cette liste est ignoré.
-  Avec les autres modes de fusion, chaque commit compte séparément.
+  N'utilisez ni **Rebase and merge** ni **Create a merge commit** : chaque commit compterait séparément dans le calcul de la version.
 - **Branche** : `type/sujet-court`, par exemple `fix/total-recettes`. Ce nom ne change pas la version.
 
 ### Le contrôle automatique
@@ -318,7 +318,7 @@ Approuvez-le, attendez le vert, puis fusionnez.
 
 ### Corriger un message déjà fusionné
 
-Ne réécrivez pas l'historique de `main`. Si la pull request a été fusionnée avec **Squash and merge**, ajoutez ceci à la fin de sa description :
+Ne réécrivez pas l'historique de `main`. Ajoutez ceci à la fin de la description de la pull request fusionnée :
 
 ```
 BEGIN_COMMIT_OVERRIDE

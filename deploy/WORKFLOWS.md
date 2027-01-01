@@ -24,6 +24,7 @@ flowchart TD
 
 Il y a donc **deux fusions** : celle de votre changement, qui ne met rien en ligne, puis celle de la pull request
 `chore(main): release x.y.z`, qui met tout en ligne.
+Les deux se font toujours avec **Squash and merge**.
 
 ### Pourquoi `deploy` est « skipped »
 
