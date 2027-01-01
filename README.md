@@ -23,7 +23,8 @@ réceptionnée ne se modifie plus, et chaque action est gardée dans un journal.
 Par défaut l'administrateur consulte, mais n'envoie pas et ne réceptionne pas. Il peut se donner ces droits dans **Admin > Rôles et droits**.
 
 **À faire.** Cette page montre à chacun ce qui l'attend : recette à réceptionner, recette en retard de plus de 24 h, écart de montant,
-incident à traiter. Le menu affiche leur nombre, mis à jour chaque minute. Le contenu suit les droits du compte :
+incident à traiter. Le menu affiche leur nombre, mis à jour à l'ouverture, au retour sur l'appli, et toutes les
+5 minutes à l'écran (réglage `TASKS_REFRESH_MINUTES` de `config.js`, `0` pour couper). Le contenu suit les droits du compte :
 la règle est dans `src/modules/tasks/domain/tasks.js`.
 
 **Notifications sur téléphone.** Facultatives : elles préviennent les mêmes personnes, même application fermée.

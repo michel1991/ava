@@ -2,7 +2,7 @@
 //   SUPABASE_URL=... SUPABASE_ANON_KEY=... node scripts/write-config.mjs dist/config.js
 import { writeFileSync } from 'node:fs'
 
-const { SUPABASE_URL, SUPABASE_ANON_KEY, REMITTANCES_ENABLED } = process.env
+const { SUPABASE_URL, SUPABASE_ANON_KEY, REMITTANCES_ENABLED, TASKS_REFRESH_MINUTES } = process.env
 // Without them the site would silently start in demo mode.
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error('SUPABASE_URL and SUPABASE_ANON_KEY are required')
 
@@ -18,5 +18,6 @@ writeFileSync(process.argv[2], `window.APP_CONFIG = ${JSON.stringify({
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
   ENVIRONMENT: 'production',
+  TASKS_REFRESH_MINUTES: TASKS_REFRESH_MINUTES || undefined, // left out: the app uses its default
   FEATURES: { remittances: REMITTANCES_ENABLED !== 'false' },
 }, null, 2)}\n`)

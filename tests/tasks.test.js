@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { taskForIncident, taskForRemittance, tasksFor } from '../src/modules/tasks/domain/tasks.js'
 import { NOW, person } from './support.js'
 
@@ -38,4 +38,11 @@ it('follows the permissions, not the role', () => {
 it('lists a record once and links to its screen', () => {
   const list = tasksFor(people[0], [received, received], [open], NOW)
   expect(list.map((t) => t.path)).toEqual(['#/remittances/r', '#/incidents/i'])
+})
+
+it.each([[undefined, 5], [0, 0], ['0', 0], ['10', 10], ['abc', 5], [0.01, 5], [-1, 5], [99999, 5]])('TASKS_REFRESH_MINUTES: %s gives %s', async (value, expected) => {
+  vi.stubGlobal('APP_CONFIG', { TASKS_REFRESH_MINUTES: value })
+  vi.resetModules()
+  expect((await import('../src/lib/supabaseClient.js')).TASKS_REFRESH_MINUTES).toBe(expected)
+  vi.unstubAllGlobals()
 })

@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { reportError } from '../../../lib/errorReporter.js'
+import { TASKS_REFRESH_MINUTES } from '../../../lib/supabaseClient.js'
 import { useSession } from '../../access/ui/session.jsx'
 import { backend } from '../../backend/index.js'
 import { messageFor } from '../../shared/ui/messages.js'
 import { canHaveTasks } from '../domain/tasks.js'
-
-const REFRESH_MS = 60_000
 
 /** @typedef {ReturnType<typeof import('../domain/tasks.js').tasksFor>} Tasks */
 /** `data` is undefined until the first answer. @type {{ data?: Tasks, error?: string, reload: () => any, dismiss: (id: string) => void }} */
@@ -39,18 +38,18 @@ export function TasksProvider({ children }) {
       failing.current = false
       if (turn === latest.current) setState({ data })
     } catch (e) {
-      if (!failing.current) reportError(e) // once per breakdown, not every minute
+      if (!failing.current) reportError(e) // once per breakdown, not at every retry
       failing.current = true
       if (turn === latest.current) setState((s) => ({ ...s, error: messageFor(e) }))
     }
   }, [me])
 
-  // Every minute while the app is on screen, and as soon as it comes back. After a failure, this is also the retry.
+  // Every few minutes while the app is on screen, and as soon as it comes back. After a failure, this is also the retry.
   useEffect(() => {
     setDismissed(me ? readDismissed(me.id) : [])
     const refresh = () => void (document.visibilityState === 'visible' && reload())
     refresh()
-    const timer = setInterval(refresh, REFRESH_MS)
+    const timer = TASKS_REFRESH_MINUTES ? setInterval(refresh, TASKS_REFRESH_MINUTES * 60_000) : undefined
     document.addEventListener('visibilitychange', refresh)
     addEventListener('online', refresh)
     return () => {
