@@ -49,8 +49,10 @@ spec:
             - { name: GOTRUE_JWT_AUD, value: authenticated }
             - { name: GOTRUE_JWT_DEFAULT_GROUP_NAME, value: authenticated }
             - { name: GOTRUE_JWT_EXP, value: "3600" }
-          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5 }
-          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20, initialDelaySeconds: 30 }
+          # A slow machine can take minutes to start: only the startup probe waits, the others begin after it.
+          startupProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 240 }
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20, timeoutSeconds: 10, failureThreshold: 6 }
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits: { memory: 64Mi }

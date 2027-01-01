@@ -24,19 +24,36 @@ spec:
       enableServiceLinks: false
       # Single-node kubeadm: the only node is the control plane, and it is tainted by default.
       tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+      # The program stops with "could not find an appropriate entrypoint" when the compiled version is not there yet.
+      # Wait for it instead. While the pod shows "Init:0/1":  kubectl -n vehicle-control logs deployment/functions -c wait-for-release
+      initContainers:
+        - name: wait-for-release
+          image: nginx:1.27-alpine
+          command: ["sh", "-c"]
+          args:
+            - |
+              until [ -f "/releases/$RELEASE/functions/api/index.js" ]; do
+                echo "Release $RELEASE is not in /var/lib/vehicle-control/releases on this node. Found: $(ls /releases | tr '\n' ' ')"
+                echo "Load the compiled version (chargement/) or run 20-build-job.yaml. This pod then starts by itself."
+                sleep 10
+              done
+          env:
+            - &release { name: RELEASE, value: "2.1.1" }   # written by Release Please # x-release-please-version
+          volumeMounts: [{ name: releases, mountPath: /releases, readOnly: true }]
       containers:
         - name: functions
           image: supabase/edge-runtime:v1.82.0
           args: ["start", "--main-service", "/releases/$(RELEASE)/functions/api"]
           ports: [{ name: http, containerPort: 9000 }]
           env:
-            - { name: RELEASE, value: "2.1.1" } # x-release-please-version
+            - *release
             - { name: SUPABASE_URL, value: "http://web" }
             - name: SUPABASE_SERVICE_ROLE_KEY
               valueFrom: { secretKeyRef: { name: supabase, key: SERVICE_ROLE_KEY } }
-          startupProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 5, failureThreshold: 120 }
-          readinessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 10 }
-          livenessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 20, failureThreshold: 6 }
+          # A slow machine can take minutes to start: only the startup probe waits, the others begin after it.
+          startupProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 240 }
+          readinessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 20, timeoutSeconds: 10, failureThreshold: 6 }
           # Enough for daily use. After several hundred sends in a row it can run out and restart by itself
           # (a resend is safe). If "kubectl get pods" shows restarts, write 192Mi on both lines.
           resources:

@@ -8,6 +8,7 @@ metadata:
   namespace: vehicle-control
 spec:
   schedule: "0 2 * * *"
+  suspend: false              # a full stop sets it to true (deploy/EXPLOITATION-KUBERNETES.md); applying this file turns it back on
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
@@ -30,6 +31,8 @@ spec:
                   rm -f /backups/*.part
                   name=/backups/$(date -u +%Y%m%d-%H%M%S)
                   pg_dump -h db -U supabase_admin -d postgres -Fc -f "$name.dump.part"
+                  pg_restore --list "$name.dump.part" > /dev/null   # a damaged file stops here
+                  echo "Backup readable"
                   tar -C /files -czf "$name.files.tgz.part" .
                   mv "$name.dump.part" "$name.dump"; mv "$name.files.tgz.part" "$name.files.tgz"
                   find /backups -type f -mtime +14 -delete

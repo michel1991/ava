@@ -23,11 +23,15 @@ spec:
           args:
             - |
               set -e
+              if [ ! -f /src/package.json ]; then
+                echo "No source code in /srv/vehicle-control: nothing to compile. Compiled versions in place: $(ls /releases | tr '\n' ' ')"
+                exit 0
+              fi
               tar -C /src --exclude=./node_modules --exclude=./dist --exclude=./dist-functions --exclude=./.git -cf - . | tar -xf -
               npm ci --no-audit --no-fund
               npm test
               npm run build
-              version=$(node -p "require('./package.json').version")
+              version=$(node -p "require('./package.json').version")$SUFFIX
               out=/releases/$version
               # Prepared aside, then renamed: visitors never see a half-copied site
               rm -rf "$out.new" "$out.old"
@@ -39,6 +43,8 @@ spec:
               rm -rf "$out.old"
               echo "Release $version ready. Available: $(ls /releases | tr '\n' ' ')"
           env:
+            # "-essai" compiles into <version>-essai: a change can be tried without replacing the published version
+            - { name: SUFFIX, value: "" }
             - { name: NODE_OPTIONS, value: "--max-old-space-size=256" }
           resources:
             requests: { cpu: 100m, memory: 320Mi }

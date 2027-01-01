@@ -39,8 +39,10 @@ spec:
             - { name: PGRST_DB_ANON_ROLE, value: anon }
             - { name: PGRST_DB_MAX_ROWS, value: "1000" }
             - { name: PGRST_ADMIN_SERVER_PORT, value: "3001" }
-          readinessProbe: { httpGet: { path: /ready, port: admin }, periodSeconds: 5 }
-          livenessProbe: { httpGet: { path: /live, port: admin }, periodSeconds: 20, initialDelaySeconds: 30 }
+          # A slow machine can take minutes to start: only the startup probe waits, the others begin after it.
+          startupProbe: { httpGet: { path: /live, port: admin }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 240 }
+          readinessProbe: { httpGet: { path: /ready, port: admin }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { httpGet: { path: /live, port: admin }, periodSeconds: 20, timeoutSeconds: 10, failureThreshold: 6 }
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits: { memory: 64Mi }

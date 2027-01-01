@@ -45,13 +45,16 @@ spec:
           startupProbe:
             exec: { command: ["pg_isready", "-U", "postgres", "-h", "localhost"] }
             periodSeconds: 5
-            failureThreshold: 60
+            timeoutSeconds: 10
+            failureThreshold: 720   # one hour: stopping the first start halfway would leave an incomplete database
           readinessProbe:
             exec: { command: ["pg_isready", "-U", "postgres", "-h", "localhost"] }
-            periodSeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 10
           livenessProbe:
             exec: { command: ["pg_isready", "-U", "postgres", "-h", "localhost"] }
             periodSeconds: 20
+            timeoutSeconds: 10
             failureThreshold: 6
           resources:
             requests: { cpu: 50m, memory: 256Mi }

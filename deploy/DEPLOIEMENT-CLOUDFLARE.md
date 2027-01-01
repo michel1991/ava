@@ -41,6 +41,8 @@ Cochez aussi **Settings > Actions > General > Allow GitHub Actions to create and
    `pg_dump "<adresse>" -Fc -f avant-v2.dump`.
 2. **SQL Editor > New query**. Nouveau projet : exécutez d'abord `supabase/schema.sql`. Projet déjà utilisé en version 1 : **ne le relancez pas**.
 3. Exécutez `supabase/remittances.sql`. Il s'applique en entier ou pas du tout. S'il manque un droit, il s'arrête en le nommant.
+4. Exécutez ensuite les fichiers de `supabase/updates/`, dans l'ordre de leur nom. Pour une mise à jour, seuls les nouveaux sont nécessaires :
+   ici, personne ne les exécute à votre place. Ils ajoutent sans supprimer ([règles](../supabase/updates/LISEZMOI.md)).
 
 Vos comptes existants deviennent administrateurs, pour que personne ne perde d'accès. Donnez ensuite à chacun son rôle dans
 **Admin > Comptes**. Sur un projet neuf, créez votre compte dans **Authentication > Users** : le premier est administrateur.

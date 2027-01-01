@@ -1,0 +1,31 @@
+# A temporary pod on the data node. It receives the compiled version from your terminal and writes it at the right
+# place, so there is nothing to copy on the node by hand. Commands: deploy/EXPLOITATION-KUBERNETES.md. Delete it afterwards.
+# It also gives access to the backups, to copy or restore them without opening a session on the node.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load
+  namespace: vehicle-control
+spec:
+  restartPolicy: Never
+  nodeSelector: { vehicle-control/data: "true" }   # the node that holds the volumes, see 01-volumes.yaml
+  tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: load
+      image: nginx:1.27-alpine
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - { name: releases, mountPath: /load/releases }
+        - { name: source, mountPath: /load/source }
+        - { name: files, mountPath: /load/files }                        # photos, for a restore only
+        - { name: backups, mountPath: /load/backups, readOnly: true }
+  volumes:
+    - name: releases
+      hostPath: { path: /var/lib/vehicle-control/releases, type: DirectoryOrCreate }
+    - name: source
+      hostPath: { path: /srv/vehicle-control, type: DirectoryOrCreate }
+    - name: files
+      hostPath: { path: /var/lib/vehicle-control/files, type: DirectoryOrCreate }
+    - name: backups
+      hostPath: { path: /var/lib/vehicle-control/backups, type: DirectoryOrCreate }

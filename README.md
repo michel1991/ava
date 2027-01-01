@@ -30,7 +30,7 @@ la ligne d'origine, la page, le compte et la version. Sans réseau, elle est gar
 | Brique | Rôle | Pourquoi |
 |---|---|---|
 | React + Vite + Tailwind | L'interface | Un seul dossier `src/`, pas de bibliothèque de routage ni de gestion d'état |
-| Supabase | Comptes, base de données, photos | Deux fichiers SQL et une petite fonction serveur (`supabase/`) |
+| Supabase | Comptes, base de données, photos | Quelques fichiers SQL et une petite fonction serveur (`supabase/`) |
 | ONNX Runtime Web + modèle YOLO | Détection des dégâts | Tourne dans le navigateur : pas de serveur IA, pas de coût par photo |
 | Service worker de 30 lignes | Appli installable, ouverture même avec un réseau faible | Pas de plugin |
 
@@ -66,6 +66,7 @@ rester en commentaire ; si un fichier `.env` existe, renommez-le.
 | Environnement | Guide |
 |---|---|
 | Local, sur votre cluster kubeadm, avec Supabase dans le cluster | [deploy/DEPLOIEMENT-KUBERNETES.md](deploy/DEPLOIEMENT-KUBERNETES.md) |
+| Le même cluster, au quotidien : nouvelle version, peu de mémoire, arrêt, retour arrière | [deploy/EXPLOITATION-KUBERNETES.md](deploy/EXPLOITATION-KUBERNETES.md) |
 | Production, sur Cloudflare Workers et Supabase en ligne | [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md) |
 
 Les deux guides expliquent aussi le retour à la version 1. Aucune donnée n'est supprimée dans ce cas.
@@ -118,6 +119,7 @@ src/components/  src/lib/   version 1 : véhicules, contrôles, caméra, IA
 supabase/
   schema.sql                tables de la version 1, inchangé
   remittances.sql           tables, droits et règles de la version 2 (peut être relancé)
+  updates/                  changements suivants de la base, un fichier par changement
   remittances.rollback.sql  retour aux règles de la version 1, sans rien supprimer
   functions/api/            fonction serveur : relie HTTP aux cas d'usage
 deploy/                     guides et fichiers YAML Kubernetes
