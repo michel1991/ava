@@ -30,6 +30,7 @@ Réglages, dans **Settings > Environments > production** du dépôt :
 | Variable | `SUPABASE_ANON_KEY` | Clé anon ou publishable, jamais `service_role` ou `secret` |
 | Variable | `CLOUDFLARE_PAGES_PROJECT` | Nom exact du Worker, par exemple `ava`. Un nom inconnu crée un nouveau Worker. La variable garde son ancien nom |
 | Variable facultative | `REMITTANCES_ENABLED` | `false` pour revenir aux écrans de la version 1 |
+| Variable facultative | `TASKS_REFRESH_MINUTES` | Minutes entre deux mises à jour de « À faire » à l'écran : 5 par défaut, `0` pour seulement à l'ouverture et au retour sur l'appli |
 
 Si le Worker est relié au dépôt dans Cloudflare (**Settings > Build**), déconnectez-le : sinon Cloudflare publie aussi chaque envoi sur `main`.
 

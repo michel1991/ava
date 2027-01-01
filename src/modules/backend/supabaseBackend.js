@@ -3,6 +3,8 @@ import { uuid } from '../../lib/uuid.js'
 import { AppError } from '../shared/errors.js'
 import { openTables, renameKeys, toCamel } from '../shared/database.js'
 import { BUCKETS } from '../shared/schema.js'
+import { can } from '../access/domain/permissions.js'
+import { tasksFor } from '../tasks/domain/tasks.js'
 
 // PostgREST says "I do not know this table": the site is newer than the database.
 const MISSING_TABLE = ['PGRST205', '42P01']
@@ -95,8 +97,26 @@ export function supabaseBackend(sb) {
       cancel: (command) => call('remittances/cancel', command),
     },
 
+    tasks: {
+      // Asked again and again (TASKS_REFRESH_MINUTES): only the rows that can matter to this person. tasksFor() then decides.
+      /** @param {import('../tasks/domain/tasks.js').Actor} me */
+      async list(me) {
+        const driver = await tables.drivers.get({ userId: me.id })
+        const closed = ['RECEIVED', 'CANCELLED']
+        const [waiting, sent, driven, open, resolved] = await Promise.all([
+          can(me, 'remittance.receive') || can(me, 'remittance.cancel') ? tables.remittances.list({ where: { status: 'SENT' }, orderBy: ['signedAt'], limit: 200 }) : [],
+          tables.remittances.list({ where: { supervisorId: me.id, status: closed }, newestBy: 'signedAt', limit: 50 }),
+          driver ? tables.remittances.list({ where: { driverId: driver.id, status: closed }, newestBy: 'signedAt', limit: 50 }) : [],
+          can(me, 'incident.handle') ? tables.incidents.list({ where: { status: 'OPEN' }, orderBy: ['createdAt'], limit: 200 }) : [],
+          tables.incidents.list({ where: { reporterId: me.id, status: 'RESOLVED' }, newestBy: 'createdAt', limit: 50 }),
+        ])
+        return tasksFor({ ...me, driverId: driver?.id }, [...waiting, ...sent, ...driven], [...open, ...resolved])
+      },
+    },
+
     incidents: {
       list: () => tables.incidents.list({ newestBy: 'createdAt', limit: 200 }),
+      get: (id) => tables.incidents.get({ id }),
       /** @param {Data<'incidents'>} incident @param {Blob[]} blobs */
       async report({ id, ...incident }, blobs) {
         const me = await uid()

@@ -5,12 +5,14 @@ import { backend } from '../../backend/index.js'
 import { useCan, useSession } from '../../access/ui/session.jsx'
 import { Async, day, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
+import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { CONSENT, STATUS } from '../domain/remittance.js'
 import { STATUS_LABELS, StatusPill } from './StatusPill.jsx'
 
 export default function RemittanceDetail({ id }) {
   const can = useCan()
   const me = useSession()
+  const tasks = useTasks()
   const [zoom, setZoom] = useState(null)
   const state = useLoad(async () => {
     const r = await backend.remittances.get(id)
@@ -21,6 +23,7 @@ export default function RemittanceDetail({ id }) {
     ])
     return { r, urls, events }
   }, [id])
+  const onDone = () => (tasks.reload(), state.reload())
   return (
     <Page title="Recette" back={['#/remittances', 'Recettes']}>
       <Async state={state}>
@@ -56,8 +59,8 @@ export default function RemittanceDetail({ id }) {
                     <p className="whitespace-pre-line break-words">{r.cancelReason}</p>
                   </section>
                 )}
-                {r.status === STATUS.SENT && can('remittance.receive') && me.id !== r.supervisorId && <Receive remittance={r} onDone={state.reload} />}
-                {r.status === STATUS.SENT && can('remittance.cancel') && <Cancel remittance={r} onDone={state.reload} />}
+                {r.status === STATUS.SENT && can('remittance.receive') && me.id !== r.supervisorId && <Receive remittance={r} onDone={onDone} />}
+                {r.status === STATUS.SENT && can('remittance.cancel') && <Cancel remittance={r} onDone={onDone} />}
               </div>
               {events?.length > 0 && (
                 <section className="card grid gap-2">

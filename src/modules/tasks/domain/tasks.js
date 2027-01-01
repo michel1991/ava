@@ -1,0 +1,58 @@
+import { can } from '../../access/domain/permissions.js'
+import { discrepancy, isOverdue, STATUS } from '../../remittances/domain/remittance.js'
+
+// The only place that says who must act on what. It relies on permissions and on the people named in the record,
+// never on a role name, and follows the read rules of supabase/remittances.sql: nobody is sent to a screen they cannot open.
+// Pure: the server can call taskForRemittance() or taskForIncident() for each account.
+
+/** @typedef {import('../../shared/database.js').Row<'remittances'>} Remittance */
+/** @typedef {import('../../shared/database.js').Row<'incidents'>} Incident */
+/** `driverId`: the driver linked to this account, if any. @typedef {{ id: string, isActive: boolean, permissions: string[], driverId?: string|null }} Actor */
+
+// Nothing in the database says these three are done: the person says so, or they leave after KEEP_DAYS.
+export const DISMISSIBLE = ['CHECK_DISCREPANCY', 'REMITTANCE_CANCELLED', 'INCIDENT_RESOLVED']
+export const KEEP_DAYS = 7
+const isRecent = (date, now) => now - new Date(date).getTime() < KEEP_DAYS * 86_400_000
+
+/** Could this person ever have a task? @param {Actor} actor */
+export const canHaveTasks = (actor) =>
+  ['remittance.receive', 'remittance.cancel', 'remittance.read.own', 'incident.handle', 'incident.report'].some((p) => can(actor, p))
+
+/** What this remittance asks of this person, or null. @param {Actor} actor @param {Remittance} r */
+export function taskForRemittance(actor, r, now = new Date()) {
+  const sentByMe = r.supervisorId === actor.id
+  const concernsMe = sentByMe || (actor.driverId && r.driverId === actor.driverId)
+  const canRead = can(actor, 'remittance.read.all') || (concernsMe && can(actor, 'remittance.read.own'))
+  if (!canRead) return null
+  if (r.status === STATUS.SENT) {
+    if (can(actor, 'remittance.receive') && !sentByMe) return 'RECEIVE_REMITTANCE'
+    // Nobody received it in time: whoever may cancel it can step in.
+    return can(actor, 'remittance.cancel') && isOverdue(r, now) ? 'CHASE_REMITTANCE' : null
+  }
+  if (!concernsMe) return null
+  if (discrepancy(r) !== 0 && r.treasurerId !== actor.id && isRecent(r.receivedAt, now)) return 'CHECK_DISCREPANCY'
+  if (r.status === STATUS.CANCELLED && r.cancelledBy !== actor.id && isRecent(r.cancelledAt, now)) return 'REMITTANCE_CANCELLED'
+  return null
+}
+
+/** What this incident asks of this person, or null. @param {Actor} actor @param {Incident} i */
+export function taskForIncident(actor, i, now = new Date()) {
+  const reportedByMe = i.reporterId === actor.id && can(actor, 'incident.report')
+  if (i.status === 'OPEN') {
+    const mayHandle = can(actor, 'incident.handle') && (i.supervisorId === actor.id || reportedByMe || can(actor, 'incident.read.all'))
+    return mayHandle ? 'HANDLE_INCIDENT' : null
+  }
+  // The record keeps the name of who resolved it, not the account.
+  return reportedByMe && i.resolvedByName !== i.reporterName && isRecent(i.resolvedAt, now) ? 'INCIDENT_RESOLVED' : null
+}
+
+/** Everything that waits for this person. @param {Actor} actor @param {Remittance[]} remittances @param {Incident[]} incidents */
+export function tasksFor(actor, remittances, incidents, now = new Date()) {
+  const task = (type, area, record) => ({ id: `${type}/${record.id}`, type, path: `#/${area}/${record.id}`, record })
+  const all = [
+    ...remittances.map((r) => task(taskForRemittance(actor, r, now), 'remittances', r)),
+    ...incidents.map((i) => task(taskForIncident(actor, i, now), 'incidents', i)),
+  ].filter((t) => t.type)
+  // A supervisor who also drives gets the same remittance twice.
+  return [...new Map(all.map((t) => [t.id, t])).values()]
+}
