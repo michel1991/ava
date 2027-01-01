@@ -45,8 +45,8 @@ export function reportError(error, context = {}) {
       stack: cut(e.stack, 8000),
       route: cut(location.hash || '#/', 300),
       context: safeContext({ environment: ENVIRONMENT, online: navigator.onLine, screen: `${innerWidth}x${innerHeight}`, ...error?.details, ...context }),
-      user_agent: cut(navigator.userAgent, 400),
-      request_id: cut(error?.details?.requestId, 60),
+      userAgent: cut(navigator.userAgent, 400),
+      requestId: cut(error?.details?.requestId, 60),
     },
   ])
   flushErrors()

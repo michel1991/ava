@@ -2,6 +2,8 @@ import { fail } from '../../shared/errors.js'
 import { assertCan } from '../../access/domain/permissions.js'
 import { money } from './money.js'
 
+/** @typedef {import('../../shared/database.js').Row<'remittances'>} Remittance */
+
 export const STATUS = { SENT: 'SENT', RECEIVED: 'RECEIVED', CANCELLED: 'CANCELLED' }
 export const OVERDUE_AFTER_HOURS = 24
 export const MAX_AGE_DAYS = 7
@@ -14,7 +16,10 @@ const text = (v, max = 1000) => {
   return s || null
 }
 
-// "SENT" is the first state: nothing exists before the driver has signed.
+/**
+ * "SENT" is the first state: nothing exists before the driver has signed.
+ * @param {Record<string, any> & { driver: import('../../shared/database.js').Row<'drivers'> }} command
+ */
 export function sendRemittance({ id, actor, driver, businessDate, declaredAmount, consent, handoverPhoto, signature, now }) {
   assertCan(actor, 'remittance.send')
   if (!UUID.test(id ?? '')) fail('INVALID_ID')
@@ -40,6 +45,7 @@ export function sendRemittance({ id, actor, driver, businessDate, declaredAmount
   })
 }
 
+/** @param {Remittance} remittance */
 export function receiveRemittance(remittance, { actor, receivedAmount, receiptPhoto, comment, now }) {
   assertCan(actor, 'remittance.receive')
   // Fixed rule, whatever the configured permissions: two people handle every remittance.
@@ -61,6 +67,7 @@ export function receiveRemittance(remittance, { actor, receivedAmount, receiptPh
   })
 }
 
+/** @param {Remittance} remittance */
 export function cancelRemittance(remittance, { actor, reason, now }) {
   assertCan(actor, 'remittance.cancel')
   assertStillSent(remittance)
@@ -76,12 +83,14 @@ export function cancelRemittance(remittance, { actor, reason, now }) {
   })
 }
 
+/** @param {Remittance} r */
 export const discrepancy = (r) => (r.status === STATUS.RECEIVED ? r.receivedAmount - r.declaredAmount : 0)
 
+/** @param {Remittance} r */
 export const isOverdue = (r, now = new Date()) =>
   r.status === STATUS.SENT && now - new Date(r.signedAt) > OVERDUE_AFTER_HOURS * 3_600_000
 
-// What the signature commits to. Key order is fixed, so the hash can be recomputed later.
+/** What the signature commits to. Key order is fixed, so the hash can be recomputed later. @param {Partial<Remittance>} r */
 export const signedContent = (r, photoHash, signatureHash) =>
   JSON.stringify([
     r.id, r.driverId, r.driverName, r.supervisorId, r.businessDate, r.declaredAmount,

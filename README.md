@@ -103,7 +103,7 @@ src/modules/
   access/                   rôles, droits, comptes
   drivers/  incidents/  monitoring/   chauffeurs, incidents, journal des erreurs
   backend/                  choix de l'adaptateur : Supabase, ou mode démo dans le navigateur
-  shared/                   erreurs, HTTP, composants communs
+  shared/                   noms de la base, requêtes, erreurs, HTTP, composants communs
 src/App.jsx                 navigation selon les droits du compte
 src/components/  src/lib/   version 1 : véhicules, contrôles, caméra, IA
 supabase/
@@ -116,6 +116,17 @@ tests/                      règles métier, architecture, HTTP, installation co
 ```
 
 Un test (`tests/architecture.test.js`) échoue si le domaine importe React, Supabase ou un écran.
+
+### Noms des tables et des colonnes
+
+`src/modules/shared/schema.js` est le seul fichier qui connaît les noms de la base. Le reste du code écrit `fullName` ; la colonne est
+alors `full_name`, sans avoir à l'écrire. Toutes les requêtes passent par `src/modules/shared/database.js`.
+
+- **Ajouter une colonne** : le script SQL, puis son nom dans la liste de sa table.
+- **Renommer une colonne** : le script SQL, puis une ligne, par exemple `table('drivers', [...], { fullName: 'names' })`. Les écrans ne changent pas.
+- **Nom oublié ou mal écrit** : `tests/database.test.js` échoue et donne le fichier et la ligne.
+
+Les fonctions et les règles des fichiers SQL écrivent aussi les noms des colonnes : elles sont à corriger dans le même script.
 
 ```bash
 npm test                    # quelques secondes, sans installation

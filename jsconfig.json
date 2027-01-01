@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "checkJs": true, "noEmit": true, "strict": false, "skipLibCheck": true,
+    "target": "es2023", "lib": ["es2024", "dom", "dom.iterable"], "module": "esnext", "moduleResolution": "bundler",
+    "jsx": "react-jsx", "types": ["vite/client"]
+  },
+  "include": ["src"]
+}

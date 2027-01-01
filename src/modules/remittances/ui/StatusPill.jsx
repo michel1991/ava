@@ -7,6 +7,7 @@ const STYLE = {
   RECEIVED: 'bg-green-700 text-white',
   CANCELLED: 'bg-neutral-300 text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100',
 }
+/** @param {{ remittance: import('../domain/remittance.js').Remittance }} props */
 export function StatusPill({ remittance: r }) {
   const gap = discrepancy(r)
   return (

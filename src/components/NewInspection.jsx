@@ -8,8 +8,8 @@ import { PhotoBoxes } from './ui.jsx'
 import Camera from './Camera.jsx'
 
 export default function NewInspection({ vehicleId, user }) {
-  const [vehicle, setVehicle] = useState(null)
-  const [prev, setPrev] = useState([]) // contrôles précédents, du plus récent au plus ancien
+  const [vehicle, setVehicle] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>} */ (null))
+  const [prev, setPrev] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>[]} */ ([])) // contrôles précédents, du plus récent au plus ancien
   const [ghosts, setGhosts] = useState({}) // zone -> URL de la photo précédente
   const [ai, setAi] = useState('loading') // loading | ready | off
   const [shots, setShots] = useState({}) // zone -> { blob, url, detections, busy }
@@ -64,13 +64,13 @@ export default function NewInspection({ vehicleId, user }) {
       const detections = Object.fromEntries(Object.entries(shots).filter(([, s]) => s.detections).map(([k, s]) => [k, s.detections]))
       const row = await store.createInspection(
         {
-          vehicle_id: vehicleId,
+          vehicleId,
           author: user.email,
           km: form.km ? Number(form.km) : null,
           driver: form.driver.trim() || null,
           note: form.note.trim() || null,
           detections,
-          new_count: newCount,
+          newCount,
         },
         blobs
       )

@@ -13,7 +13,7 @@ const localToday = (daysAgo = 0) =>
 export default function NewRemittance() {
   const me = useSession()
   const drivers = useLoad(
-    async () => (await backend.drivers.list()).filter((d) => d.is_active && (!d.supervisor_id || d.supervisor_id === me.id)), [me.id]
+    async () => (await backend.drivers.list()).filter((d) => d.isActive && (!d.supervisorId || d.supervisorId === me.id)), [me.id]
   )
   const [id] = useState(uuid) // kept across retries, so a network cut cannot create a duplicate
   const [form, setForm] = useState({ driverId: '', businessDate: localToday(), amount: '', photo: null })
@@ -34,7 +34,7 @@ export default function NewRemittance() {
               <label className="label">Chauffeur
                 <select className="field" required value={form.driverId} onChange={(e) => set({ driverId: e.target.value })}>
                   <option value="">Choisir…</option>
-                  {list.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+                  {list.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
                 </select>
               </label>
               <label className="label">Journée de travail
@@ -55,6 +55,7 @@ export default function NewRemittance() {
   )
 }
 
+/** @param {{ id: string, form: any, driver: import('../../shared/database.js').Row<'drivers'>, supervisor: string, onBack: () => void }} props */
 function Sign({ id, form, driver, supervisor, onBack }) {
   const [consent, setConsent] = useState(false)
   const [signature, setSignature] = useState(null)
@@ -68,7 +69,7 @@ function Sign({ id, form, driver, supervisor, onBack }) {
       location.hash = `#/remittances/${id}`
     })
   return (
-    <Page title={`À signer par ${driver.full_name}`}>
+    <Page title={`À signer par ${driver.fullName}`}>
       <div className="card grid gap-4 md:grid-cols-2">
         <div className="grid content-start gap-3">
           <p>Je remets à <b>{supervisor}</b> ma recette du <b>{day(form.businessDate)}</b> :</p>

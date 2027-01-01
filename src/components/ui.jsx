@@ -1,17 +1,20 @@
 import { ZONES } from '../lib/zones.js'
 
+/** @typedef {import('../modules/shared/database.js').Row<'inspections'>} Inspection */
+
+/** @param {{ inspection?: Inspection }} props */
 export function StatusBadge({ inspection: i }) {
   if (!i) return <span className="badge justify-self-start border-2 border-dashed border-neutral-400">Jamais contrôlé</span>
-  if (i.new_count > 0)
+  if (i.newCount > 0)
     return (
       <span className="badge justify-self-start bg-alert text-white">
-        {i.new_count} nouveau{i.new_count > 1 ? 'x' : ''} dégât{i.new_count > 1 ? 's' : ''}
+        {i.newCount} nouveau{i.newCount > 1 ? 'x' : ''} dégât{i.newCount > 1 ? 's' : ''}
       </span>
     )
   return <span className="badge justify-self-start bg-neutral-300 dark:bg-neutral-700">Aucun nouveau dégât</span>
 }
 
-// État d'une zone pour un contrôle donné.
+/** État d'une zone pour un contrôle donné. @param {Inspection} i */
 export function zoneState(i, key) {
   if (!i?.photos?.[key]) return 'none'
   const d = i.detections?.[key]
@@ -23,7 +26,7 @@ export function zoneState(i, key) {
 
 const FILL = { new: 'var(--color-alert)', known: 'var(--color-taxi)', ok: '#9ca3af', nodata: 'transparent', none: 'transparent' }
 
-// Voiture vue de dessus : chaque zone se colore selon ce qu'on y a trouvé.
+/** Voiture vue de dessus : chaque zone se colore selon ce qu'on y a trouvé. @param {{ inspection?: Inspection, onZone?: (key: string) => void }} props */
 export function CarDiagram({ inspection, onZone }) {
   const st = (k) => zoneState(inspection, k)
   const Z = ({ k, d, x, y, label }) => (

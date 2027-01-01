@@ -24,6 +24,7 @@ export const makeReceiveRemittance = ({ repository, evidence, directory, clock, 
     return (await repository.saveIfSent(next)) ?? fail('ALREADY_PROCESSED')
   } catch (e) {
     // The answer may be lost although the write succeeded: look before deleting evidence.
+    /** @type {import('./ports.js').Remittance} */
     const stored = await repository.findById(id).catch(() => undefined) // undefined = unknown, keep the file
     if (stored?.receiptPhoto === receiptPhoto) return stored
     if (stored !== undefined) await evidence.remove([receiptPhoto]).catch(() => {})

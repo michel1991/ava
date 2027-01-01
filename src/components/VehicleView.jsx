@@ -7,6 +7,9 @@ import { useCan } from '../modules/access/ui/session.jsx'
 import { CarDiagram, StatusBadge } from './ui.jsx'
 import VehicleFields from './VehicleFields.jsx'
 
+/** @typedef {import('../modules/shared/database.js').Row<'vehicles'>} Vehicle */
+
+/** @param {{ vehicle: Vehicle, onSaved: (vehicle: Vehicle) => void, onCancel: () => void }} props */
 function EditVehicle({ vehicle, onSaved, onCancel }) {
   const [form, setForm] = useState({ plate: vehicle.plate, model: vehicle.model ?? '', color: vehicle.color ?? '' })
   const [busy, setBusy] = useState(false)
@@ -42,8 +45,8 @@ function EditVehicle({ vehicle, onSaved, onCancel }) {
 
 export default function VehicleView({ id }) {
   const can = useCan()
-  const [v, setV] = useState(null)
-  const [list, setList] = useState([])
+  const [v, setV] = useState(/** @type {Vehicle|false} */ (null))
+  const [list, setList] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>[]} */ ([]))
   const [err, setErr] = useState('')
   const [sure, setSure] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -60,7 +63,7 @@ export default function VehicleView({ id }) {
 
   const last = list[0]
   const km = list.find((i) => i.km)?.km
-  const totalNew = list.reduce((s, i) => s + (i.new_count || 0), 0)
+  const totalNew = list.reduce((s, i) => s + (i.newCount || 0), 0)
 
   async function remove() {
     if (!sure) return setSure(true)
@@ -74,7 +77,7 @@ export default function VehicleView({ id }) {
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="card">
           <CarDiagram inspection={last} />
-          <p className="mt-2 text-center text-sm text-neutral-500">{last ? `État au ${fmtDate(last.created_at)}` : 'Aucun contrôle'}</p>
+          <p className="mt-2 text-center text-sm text-neutral-500">{last ? `État au ${fmtDate(last.createdAt)}` : 'Aucun contrôle'}</p>
         </div>
         <div className="grid content-start gap-5">
           <div className="flex flex-wrap items-center gap-3">
@@ -104,7 +107,7 @@ export default function VehicleView({ id }) {
             {list.map((i) => (
               <a key={i.id} href={`#/i/${i.id}`} className="card flex flex-wrap items-center gap-3 hover:outline-2 hover:outline-taxi">
                 <div className="flex-1">
-                  <b>{fmtDate(i.created_at)}</b>
+                  <b>{fmtDate(i.createdAt)}</b>
                   <div className="text-sm text-neutral-500">
                     {i.author || ''}
                     {i.km ? ` · ${fmtNum(i.km)} km` : ''}

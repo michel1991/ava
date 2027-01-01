@@ -24,7 +24,11 @@ export function Page({ title, back, action, children }) {
   )
 }
 
-/** Shows `children(data)` once loaded. An error keeps the last data on screen. */
+/**
+ * Shows `children(data)` once loaded. An error keeps the last data on screen.
+ * @template D
+ * @param {{ state: { data?: D, error?: string, reload: () => any }, children: (data: D) => any }} props
+ */
 export function Async({ state, children }) {
   return (
     <>

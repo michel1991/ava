@@ -25,8 +25,8 @@ export default function Roles() {
     <Async state={state}>
       {({ roles, granted, profiles }) => {
         const role = roles.find((r) => r.key === selected) ?? roles[0]
-        const held = new Set(granted.filter((g) => g.role_key === role.key).map((g) => g.permission))
-        const people = profiles.filter((p) => p.role_key === role.key).length
+        const held = new Set(granted.filter((g) => g.roleKey === role.key).map((g) => g.permission))
+        const people = profiles.filter((p) => p.roleKey === role.key).length
         const toggle = (permission) =>
           change(() =>
             held.has(permission)
@@ -58,7 +58,7 @@ export default function Roles() {
               ))}
             </div>
             <p className="muted max-w-prose">Une règle ne se règle pas ici : la personne qui envoie une recette ne peut jamais la réceptionner elle-même.</p>
-            {!role.is_system && (
+            {!role.isSystem && (
               <div className="grid gap-1">
                 <button className="btn btn-danger justify-self-start" disabled={busy || people > 0} onClick={() => change(() => backend.access.deleteRole(role.key))}>Supprimer le rôle « {role.label} »</button>
                 {people > 0 && <span className="muted">{people} compte{people > 1 ? 's' : ''} l’utilise{people > 1 ? 'nt' : ''} encore.</span>}
