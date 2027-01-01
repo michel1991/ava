@@ -13,6 +13,8 @@ résolu. Les destinataires sont ceux de la page « À faire » (`src/modules/tas
 3. Une panne passagère (réseau, service saturé) est retentée après 1, 5, 30 puis 120 minutes environ. Après 5 essais, ou si l'envoi est refusé,
    on s'arrête et l'échec apparaît dans **Admin > Erreurs**. Si l'action a été faite entre-temps, rien n'est envoyé.
 4. Un appareil désinscrit est oublié au premier refus. Se déconnecter désinscrit l'appareil : sur un téléphone partagé, chacun réactive les siennes.
+5. Si l'application est ouverte, la page « À faire » et la pastille se mettent à jour dès l'arrivée de la notification. La mise à jour périodique
+   (`TASKS_REFRESH_MINUTES`) reste utile aux personnes qui n'ont pas activé les notifications.
 
 Le texte ne contient ni montant, ni nom, ni plaque : il peut s'afficher sur un écran verrouillé.
 

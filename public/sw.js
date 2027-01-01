@@ -15,6 +15,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('push', (e) => {
   const { title, body, tag, url } = e.data.json()
   e.waitUntil(self.registration.showNotification(title, { body, tag, icon: './icon-192.png', data: { url } }))
+  // L'appli ouverte met « À faire » à jour tout de suite (TasksProvider.jsx).
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((pages) => pages.forEach((p) => p.postMessage({ refresh: true }))))
 })
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
