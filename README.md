@@ -30,6 +30,10 @@ la règle est dans `src/modules/tasks/domain/tasks.js`.
 **Notifications sur téléphone.** Facultatives : elles préviennent les mêmes personnes, même application fermée.
 Mise en place : [deploy/NOTIFICATIONS.md](deploy/NOTIFICATIONS.md).
 
+**Journal.** **Admin > Journal** montre qui a supprimé une fiche, et qui a changé un rôle, un droit ou un compte. La base l'écrit
+elle-même et personne ne peut le modifier depuis l'application. Chaque ligne est gardée un an. Pour suivre une autre table, une
+instruction SQL suffit : voir [supabase/updates/LISEZMOI.md](supabase/updates/LISEZMOI.md).
+
 **Erreurs de code.** Toute erreur imprévue, sur un téléphone ou sur le serveur, arrive dans **Admin > Erreurs** avec le fichier et
 la ligne d'origine, la page, le compte et la version. Sans réseau, elle est gardée puis envoyée au retour de la connexion.
 
@@ -122,12 +126,13 @@ src/modules/
   tasks/                    page « À faire » : qui doit agir sur quoi
   notifications/            notifications sur téléphone : textes, relances, envoi
   drivers/  incidents/  monitoring/   chauffeurs, incidents, journal des erreurs
+  activity/                 journal : suppressions, changements des droits
   backend/                  choix de l'adaptateur : Supabase, ou mode démo dans le navigateur
   shared/                   noms de la base, requêtes, erreurs, HTTP, composants communs
 src/App.jsx                 navigation selon les droits du compte
 src/components/  src/lib/   version 1 : véhicules, contrôles, caméra, IA
 supabase/
-  schema.sql                tables de la version 1, inchangé
+  schema.sql                tables de la version 1, une seule fois
   remittances.sql           tables, droits et règles de la version 2 (peut être relancé)
   updates/                  changements suivants de la base, un fichier par changement
   remittances.rollback.sql  retour aux règles de la version 1, sans rien supprimer

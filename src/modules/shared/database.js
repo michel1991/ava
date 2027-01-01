@@ -40,13 +40,15 @@ function openTable(db, definition, unwrap) {
   const from = () => db.from(definition.name)
   return {
     /**
-     * @param {{ where?: Partial<Row<T>>, fields?: Field<T>[], orderBy?: Field<T>[], newestBy?: Field<T>, limit?: number }} [options]
+     * @param {{ where?: Partial<Row<T>>, fields?: Field<T>[], orderBy?: Field<T>[], newestBy?: Field<T>, before?: any, limit?: number }} [options]
+     * `before`: only the rows older than this value of `newestBy`, to read the next page.
      * @returns {Promise<Row<T>[]>}
      */
-    async list({ where = {}, fields, orderBy = [], newestBy, limit } = {}) {
+    async list({ where = {}, fields, orderBy = [], newestBy, before, limit } = {}) {
       let query = filter(from().select(fields?.map(column).join() ?? '*'), where)
       for (const f of orderBy) query = query.order(column(f))
       if (newestBy) query = query.order(column(newestBy), { ascending: false })
+      if (newestBy && before !== undefined) query = query.lt(column(newestBy), before)
       if (limit) query = query.limit(limit)
       return unwrap(await query).map(fromRow)
     },
@@ -58,8 +60,8 @@ function openTable(db, definition, unwrap) {
     upsert: async (list, options) => finish(from().upsert(list.map(toRow), options)),
     /** @param {Partial<Row<T>>} where @param {Partial<Row<T>>} data @param {'single'|'maybeSingle'} [returning] @returns {Promise<Row<T>>} */
     update: async (where, data, returning) => finish(filter(from().update(toRow(data)), where), returning),
-    /** @param {Partial<Row<T>>} where */
-    remove: async (where) => finish(filter(from().delete(), where)),
+    /** @param {Partial<Row<T>>} where @param {'single'} [returning] */
+    remove: async (where, returning) => finish(filter(from().delete(), where), returning),
   }
 }
 

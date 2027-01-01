@@ -34,6 +34,7 @@ export const TABLES = {
     ...COMMON, 'reporterId', 'reporterName', 'supervisorId', 'vehicleId', 'plate', 'kind', 'description', 'photos',
     'status', 'resolution', 'resolvedByName', 'resolvedAt',
   ]),
+  activityLog: table('activity_log', ['id', 'occurredAt', 'actorId', 'actorName', 'action', 'tableName', 'record', 'previous']),
   errorLogs: table('error_logs', [
     ...COMMON, 'source', 'code', 'message', 'stack', 'route', 'context', 'appVersion', 'userAgent', 'requestId', 'userId', 'resolvedAt',
   ]),

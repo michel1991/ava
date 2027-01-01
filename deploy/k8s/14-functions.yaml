@@ -38,7 +38,7 @@ spec:
                 sleep 10
               done
           env:
-            - &release { name: RELEASE, value: "2.1.2" }   # written by Release Please # x-release-please-version
+            - &release { name: RELEASE, value: "2.3.0" }   # written by Release Please # x-release-please-version
           volumeMounts: [{ name: releases, mountPath: /releases, readOnly: true }]
       containers:
         - name: functions

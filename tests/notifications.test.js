@@ -79,7 +79,7 @@ it('only calls the push services of the browsers', async () => {
   expect(w.subscriptions.save).toHaveBeenCalledWith({ endpoint, p256dh: 'p', auth: 'a', userId: 'tre' })
 })
 it('the kinds and the limit of attempts match the SQL', () => {
-  const sql = readFileSync('supabase/updates/2027-01-01-notifications.sql', 'utf8')
+  const sql = readFileSync('supabase/updates/2027-01-02-notifications.sql', 'utf8')
   const kinds = [...sql.match(/check \(kind in \((.+?)\)/)[1].matchAll(/\w+/g)].map(([k]) => k)
   expect(kinds.sort()).toEqual(Object.keys(NOTIFICATIONS).sort())
   expect([...sql.matchAll(/attempts < (\d)/g)].map((m) => m[1])).toEqual(['5', '5'])

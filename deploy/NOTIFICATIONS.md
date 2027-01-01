@@ -42,7 +42,7 @@ sequenceDiagram
 
 | Fichier | Rôle |
 |---|---|
-| `supabase/updates/2027-01-01-notifications.sql` | Tables, file, et déclencheurs sur les recettes et les incidents |
+| `supabase/updates/2027-01-02-notifications.sql` | Tables, file, et déclencheurs sur les recettes et les incidents |
 | `supabase/push-schedule.sql` | Adresse de la fonction, appel chaque minute, nettoyage chaque nuit |
 | `src/modules/notifications/domain/notification.js` | Les textes, l'écran ouvert, les délais de relance, les services autorisés |
 | `src/modules/notifications/application/index.js` | Inscrire, désinscrire, envoyer, décider de relancer ou d'arrêter |
@@ -78,20 +78,38 @@ require("fs").writeFileSync("vapid.env", `VAPID_PUBLIC_KEY=${publicKey}\nVAPID_P
 Le fichier `vapid.env` est ignoré par Git. Gardez-en une copie en lieu sûr et ne mettez jamais la clé privée dans `config.js`.
 **Ne changez plus ces clés** : chaque personne devrait désactiver puis réactiver ses notifications.
 
+| Valeur de `vapid.env` | Où elle va | Secrète ? |
+|---|---|---|
+| `VAPID_PUBLIC_KEY` | Secrets de la fonction. Elle la donne elle-même aux téléphones | Non |
+| `VAPID_PRIVATE_KEY` | Secrets de la fonction, **nulle part ailleurs** : ni GitHub, ni Cloudflare, ni `config.js`, ni un message | **Oui** |
+| `VAPID_SUBJECT` | Secrets de la fonction. Google et Apple peuvent vous écrire à cette adresse en cas de problème | Non, mais c'est votre adresse |
+
 ## Site en ligne (Supabase et Cloudflare)
 
-Dans cet ordre :
+Dans cet ordre. Les commandes se lancent dans un terminal Bash (Linux, macOS, WSL ou Git Bash), avec Node.js.
 
-1. **La base.** Supabase > SQL Editor : exécutez `supabase/updates/2027-01-01-notifications.sql`.
-2. **La fonction et le site.** Fusionnez la pull request de version, comme d'habitude. À ce stade, rien n'est encore visible.
-3. **Les clés :**
-   ```bash
-   npx supabase login
-   npx supabase secrets set --env-file vapid.env --project-ref <reference-du-projet>
+1. **La base.** Supabase > SQL Editor : collez `supabase/updates/2027-01-02-notifications.sql`, puis **Run**. Si Supabase demande une confirmation, acceptez : le script
+   remplace seulement ses propres déclencheurs. Contrôle, qui doit afficher `push_deliveries` :
+   ```sql
+   select to_regclass('public.push_deliveries');
    ```
-   Sans terminal : **Edge Functions > Secrets**, une ligne par valeur.
-4. **Le déclenchement.** SQL Editor : collez `supabase/push-schedule.sql`, remplacez `<reference>` par celle du projet, puis exécutez.
-5. **L'essai**, avec 2 ou 3 personnes, dont un Android et un iPhone : page **À faire > Activer les notifications**, puis une autre personne déclare un incident.
+2. **Les clés.** Lancez la commande de la partie précédente, avec votre adresse.
+3. **Les secrets**, dans le dossier qui contient `vapid.env` :
+   ```bash
+   npx supabase@3.8.0 login
+   npx supabase@3.8.0 secrets set --env-file vapid.env --remote=<reference-du-projet>
+   npx supabase@3.8.0 secrets list --remote=<reference-du-projet>
+   ```
+   La dernière commande doit montrer les trois noms `VAPID_...`. Sans ces commandes : **Edge Functions > Secrets**, une ligne par valeur.
+4. **La fonction et le site.** Fusionnez la pull request de version, et attendez la fin de **Mise en production** dans **Actions**.
+   `https://<reference>.supabase.co/functions/v1/api/health` doit donner le nouveau numéro. Le bouton apparaît alors dans « À faire ».
+5. **Le déclenchement, tout de suite après.** SQL Editor : collez `supabase/push-schedule.sql`, remplacez `<reference>` par celle du projet dans la ligne `insert`, puis **Run**.
+   Sans cette étape, les messages restent en attente. Contrôle, qui doit afficher `push-cleanup` et `push-retry` :
+   ```sql
+   select jobname from cron.job order by jobname;
+   ```
+6. **L'essai**, avec 2 ou 3 personnes, dont un Android et un iPhone. Un superviseur ouvre **À faire > Activer les notifications**. Un de ses chauffeurs déclare un
+   incident depuis un autre appareil et un autre compte : on n'est jamais prévenu de sa propre action.
 
 ## Cluster Kubernetes
 
@@ -127,5 +145,5 @@ n'est pas appelée (étape 4).
 
 ## Tout arrêter
 
-Exécutez les deux lignes de commentaire à la fin de `supabase/push-schedule.sql`, puis retirez les clés : `npx supabase secrets unset VAPID_PRIVATE_KEY --project-ref <reference>`, ou
+Exécutez les deux lignes de commentaire à la fin de `supabase/push-schedule.sql`, puis retirez les clés : `npx supabase@3.8.0 secrets unset VAPID_PRIVATE_KEY --remote=<reference>`, ou
 `kubectl -n vehicle-control delete secret push` puis `rollout restart deployment/functions`. L'application continue normalement.
