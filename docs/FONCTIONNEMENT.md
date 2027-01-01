@@ -168,7 +168,7 @@ Code : `src/lib/errorReporter.js`, `src/modules/monitoring/`
 
 ## Mode démo
 
-Si l'adresse ou la clé de Supabase manque, l'application démarre en démo : les données restent dans le navigateur, et une liste en haut change d'utilisateur.
+Si l'adresse ou la clé de Supabase manque dans la configuration, l'application démarre en démo : les données restent dans le navigateur, et une liste en haut change d'utilisateur.
 **Les règles des recettes sont les mêmes** qu'en production, car le même code s'exécute. Mode d'emploi :
 [guide du développeur](../GUIDE-DEVELOPPEUR.md#2-lancer-le-mode-démo).
 
@@ -176,16 +176,15 @@ Code : `src/modules/backend/index.js` et `demoBackend.js`, `src/lib/store.js`
 
 ## Réseau faible et installation
 
+> Le message sans réseau est apporté par la [PR 14](https://github.com/michel1991/ava/pull/14). Dans les versions sans elle, la page reste blanche.
+
 - L'application s'installe sur l'écran d'accueil : [mode d'emploi](../README.md#installer-sur-les-téléphones).
-- La page vient du réseau d'abord, pour avoir la dernière version. Les autres fichiers doivent venir de l'appareil, s'ils y sont déjà.
+- **Sans réseau, ou si `config.js` ne répond pas**, un message et un bouton **Réessayer** s'affichent. L'application ne démarre pas : sans sa
+  configuration, elle passerait en mode démo, et une saisie serait perdue.
+- Seule la page d'accueil est gardée par l'application. Les autres fichiers et le modèle d'IA le sont par le cache normal du navigateur.
 - Les données ne sont jamais gardées : sans réseau, on ne peut ni les lire ni les enregistrer.
 
-**Deux défauts connus**, constatés dans Chrome le 2027-01-01 :
-
-1. **Sans aucun réseau, l'application affiche une page blanche.** `sw.js` n'arrive pas à garder les fichiers : il copie la réponse trop tard.
-2. Une fois ce point corrigé, elle s'ouvrirait en **mode démo**, car `config.js` n'est pas gardé non plus. Les deux sont à corriger ensemble.
-
-Code : `public/sw.js`
+Code : `public/sw.js`, `index.html`, `src/main.jsx`
 
 ## Mise en ligne et retour arrière
 
