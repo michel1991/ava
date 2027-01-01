@@ -5,6 +5,7 @@ import { backend } from '../../backend/index.js'
 import { useCan, useSession } from '../../access/ui/session.jsx'
 import { Async, day, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
+import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { CONSENT, STATUS } from '../domain/remittance.js'
 import { STATUS_LABELS, StatusPill } from './StatusPill.jsx'
@@ -32,6 +33,14 @@ export default function RemittanceDetail({ id }) {
           const { r, urls, events } = data
           return (
             <>
+              {r.status === STATUS.SENT && r.supervisorId === me.id && (
+                <NotifyBanner
+                  subject="Recette à réceptionner"
+                  text={`Recette du ${day(r.businessDate)} à réceptionner.`} // never the amount: the message leaves the app
+                  path={`#/remittances/${id}`}
+                  saved="Votre recette est enregistrée."
+                />
+              )}
               <section className="card grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                 <div className="grid gap-1">
                   <b className="text-xl">{r.driverName}</b>
