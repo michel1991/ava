@@ -123,8 +123,141 @@ Aucun autre type n'est accepté.
 
 - **Le plus grand changement l'emporte.** Trois `fix:` et un `feat:` en attente donnent une seule version : 2.1.0.
 - **Un commit sans version n'est pas perdu.** Son code part en production avec la version suivante.
-- **Une annulation ou une dépendance à livrer tout de suite** s'écrit `fix:`. Le message `Revert "..."` proposé par Git et GitHub
-  ne crée pas de version : renommez-le, par exemple `fix: annule le nouveau calcul du total`.
+- Le message `Revert "..."` proposé par Git et GitHub
+  ne crée pas de version : renommez-le.
+
+`fix:`, `feat:` et `feat!:` sont expliqués [plus haut](#lessentiel--fix-feat-feat). Voici les autres.
+
+### `perf:` rendre plus rapide
+
+L'application fait la même chose, mais plus vite ou avec moins de données. Crée une version corrective.
+
+```
+perf(photos): réduit les images avant l'envoi
+perf: charge le modèle IA une seule fois
+```
+
+Si un résultat faux est aussi corrigé, faites un `fix:` à part.
+
+### `ci:` les workflows GitHub Actions
+
+Tout ce qui est dans `.github/workflows/` : tests automatiques, calcul de version, mise en production. Ne change pas l'application, donc ne crée pas de version.
+
+```
+ci: lance les tests sur chaque pull request
+ci(deploy): vérifie la fonction avant de publier le site
+```
+
+Un bug dans un workflow s'écrit `ci: corrige ...`, pas `fix: ...` : sinon une version est publiée pour rien.
+
+### `build:` la compilation et les dépendances
+
+`package.json`, `package-lock.json`, `vite.config.js`, fichiers Kubernetes de compilation.
+
+```
+build: met à jour vite
+build: sépare la compilation de la fonction serveur
+```
+
+Si la mise à jour corrige une faille ou un bug à livrer tout de suite, utilisez `fix:`.
+
+### `docs:` la documentation
+
+README, guides de `deploy/`, `CONTRIBUTING.md`, commentaires du code.
+
+```
+docs: explique l'installation sur iPhone
+docs(deploy): ajoute le réglage du jeton Cloudflare
+```
+
+Un texte affiché dans l'application n'est pas de la documentation : utilisez `fix:` ou `feat:`.
+
+### `refactor:` réorganiser le code
+
+Déplacer, renommer ou simplifier du code. L'utilisateur ne voit aucune différence.
+
+```
+refactor(recettes): déplace le calcul dans le domaine
+refactor: supprime le code inutilisé de la caméra
+```
+
+Si le comportement change, c'est un `fix:` ou un `feat:`.
+
+### `test:` les tests
+
+Ajouter ou corriger des tests, sans toucher au code de l'application.
+
+```
+test(recettes): couvre les montants négatifs
+test: accélère les tests HTTP
+```
+
+Les tests écrits avec une correction vont dans le commit `fix:`.
+
+### `style:` la mise en forme du code
+
+Espaces, indentation, ordre des imports.
+
+```
+style: aligne l'indentation des composants
+```
+
+Changer une couleur ou un bouton dans l'application n'est pas `style:` : utilisez `fix:` ou `feat:`.
+
+### `chore:` l'entretien
+
+Le dernier choix, quand aucun autre type ne convient. Release Please l'utilise pour ses pull requests de version.
+
+```
+chore: complète le fichier .gitignore
+chore: supprime les anciennes images de test
+```
+
+### `revert:` annuler un commit
+
+Annuler un changement qui n'a **pas encore** été publié.
+
+```
+revert: retire le filtre par chauffeur
+```
+
+Si le changement est déjà en ligne, utilisez `fix:` pour que l'annulation soit publiée, ou `feat!:` si une fonction disparaît.
+
+## Comment la version se calcule toute seule
+
+Un numéro se lit `majeure.mineure.corrective`, par exemple `2.0.1`. Personne ne le modifie à la main :
+
+1. À chaque envoi sur `main`, Release Please lit tous les commits arrivés **depuis la dernière version publiée**.
+2. Il garde le plus grand effet trouvé, quel que soit le nombre de commits.
+3. Il écrit le nouveau numéro dans la pull request de version, et la met à jour si d'autres commits arrivent.
+4. La version est publiée quand vous fusionnez cette pull request.
+
+| Il trouve au moins un... | Il augmente | Depuis 2.4.3 |
+|---|---|---|
+| `!` ou `BREAKING CHANGE:` | La majeure, et remet les deux autres à zéro | 3.0.0 |
+| sinon, `feat:` | La mineure, et remet la corrective à zéro | 2.5.0 |
+| sinon, `fix:` ou `perf:` | La corrective | 2.4.4 |
+| sinon | Rien | Pas de version |
+
+### La version majeure
+
+Le **calcul** est automatique, mais la **détection** ne l'est pas. Release Please ne lit pas le code : il ne peut pas deviner qu'un
+changement casse quelque chose. C'est vous qui le signalez, avec `!` et `BREAKING CHANGE:`. Si vous l'oubliez, la version sort en
+2.5.0 et personne n'est prévenu de l'action à faire.
+
+Exemple, à partir de la version 2.4.3 :
+
+| Commit qui arrive sur `main` | Numéro proposé dans la pull request de version |
+|---|---|
+| `fix: corrige le total des recettes` | 2.4.4 |
+| `feat: ajoute un filtre par chauffeur` | 2.5.0 |
+| `feat!: remplace les rôles par des droits` | 3.0.0 |
+| `fix: corrige l'affichage des droits` | 3.0.0, inchangé |
+| `refactor!: renomme un réglage obligatoire` | 3.0.0, inchangé : deux ruptures donnent une seule majeure |
+
+Vous fusionnez la pull request de version : 3.0.0 est publiée et le calcul repart de là. Le prochain `fix:` donnera 3.0.1.
+
+Avant de fusionner une version majeure, lisez les `BREAKING CHANGE` dans la pull request de version et faites les actions demandées.
 
 ## Bien écrire le message
 
