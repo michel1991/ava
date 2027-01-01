@@ -1,7 +1,7 @@
 # 0012. « À faire » toutes les 5 minutes et notifications, sans Realtime
 
 - **Date** : 2027-01-01
-- **Statut** : Acceptée. Code en relecture : [PR 11](https://github.com/michel1991/ava/pull/11) et [PR 12](https://github.com/michel1991/ava/pull/12)
+- **Statut** : Acceptée. Page « À faire » en place ; notifications en relecture dans la [PR 12](https://github.com/michel1991/ava/pull/12)
 
 ## Problème
 
@@ -44,4 +44,4 @@ Trois IA ont été consultées, sans connaître le choix envisagé. Elles ne son
 
 ## Où dans le code
 
-`src/modules/tasks/` (PR 11), `src/modules/notifications/` et `public/sw.js` (PR 12)
+`src/modules/tasks/`, `src/modules/notifications/` et `public/sw.js` (PR 12)

@@ -11,8 +11,9 @@ dans le code. La raison des choix est dans les [décisions d'architecture](decis
 | [Comptes, rôles et droits](#comptes-rôles-et-droits) | [0005](decisions/0005-droits-regles-par-l-administrateur.md) |
 | [Chauffeurs](#chauffeurs) | |
 | [Incidents](#incidents) | |
-| [Page « À faire »](#page--à-faire-) (PR 11) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md) |
+| [Page « À faire »](#page--à-faire-) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md) |
 | [Notifications](#notifications) (PR 12) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md), [0013](decisions/0013-relance-des-notifications.md) |
+| [Journal](#journal) | [0014](decisions/0014-journal-ecrit-par-la-base.md) |
 | [Erreurs](#erreurs) | [0007](decisions/0007-journal-des-erreurs.md) |
 | [Mode démo](#mode-démo) | [0001](decisions/0001-application-web-et-supabase.md) |
 | [Réseau faible et installation](#réseau-faible-et-installation) | [0001](decisions/0001-application-web-et-supabase.md) |
@@ -42,7 +43,7 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit.
 3. La photo est réduite, puis l'IA cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
 4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
-5. La personne vérifie, puis enregistre.
+5. La personne vérifie, puis enregistre. La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
 
 Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans modèle d'IA, tout marche, et la comparaison se fait à l'œil.
 **Supprimer un véhicule supprime aussi ses contrôles et leurs photos.**
@@ -116,15 +117,13 @@ Code : `src/modules/drivers/`
 
 1. Une personne déclare une panne, un accident, un dégât ou autre chose, avec 4 photos au maximum.
 2. La base ajoute elle-même le nom de la personne, son superviseur et la plaque. Le téléphone ne les choisit pas.
-3. Une personne autorisée le résout en écrivant ce qui a été fait. Ce texte est obligatoire.
+3. Une personne autorisée le résout en écrivant ce qui a été fait. Ce texte est obligatoire, et ne change plus ensuite.
 
 Les incidents s'écrivent directement dans la base, sans passer par la fonction serveur.
 
 Code : `src/modules/incidents/`, `stamp_incident` dans `supabase/remittances.sql`
 
 ## Page « À faire »
-
-> Apportée par la [PR 11](https://github.com/michel1991/ava/pull/11). Tant qu'elle n'est pas fusionnée, cette page n'est pas dans l'application.
 
 Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 
@@ -145,7 +144,7 @@ Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
 
 ## Notifications
 
-> Apportées par la [PR 12](https://github.com/michel1991/ava/pull/12), après la 11. Elles restent éteintes tant que les clés ne sont pas installées.
+> Apportées par la [PR 12](https://github.com/michel1991/ava/pull/12), pas encore fusionnée à l'écriture de ce guide. Elles restent éteintes tant que les clés ne sont pas installées.
 
 1. La personne touche **Activer les notifications** dans « À faire ». Sur iPhone, l'application doit d'abord être sur l'écran d'accueil.
 2. Une recette ou un incident est enregistré. La base ajoute dans la même opération un envoi par appareil inscrit.
@@ -158,6 +157,18 @@ reste la référence.
 **Se déconnecter désinscrit l'appareil.** Sur un téléphone partagé, chacun réactive donc les siennes.
 
 Installation, dépannage, rôle de chaque fichier et ajout d'un événement : `deploy/NOTIFICATIONS.md`, dans la PR 12.
+
+## Journal
+
+**Admin > Journal** répond à « qui a supprimé ou changé cela, et quand ? ».
+
+- Il suit les **suppressions** de véhicules, contrôles, incidents et chauffeurs, et **tous les changements** de rôles, de droits et de comptes.
+- La base l'écrit elle-même. Personne ne peut le modifier depuis l'application, et chaque ligne est gardée un an.
+- Il dit ce qui a été supprimé, mais ne permet pas de le restaurer.
+
+Les recettes ont leur propre journal, visible dans le détail de chaque recette avec le droit de voir le journal.
+
+Code : `src/modules/activity/`, `supabase/updates/2027-01-01-activity-log.sql`
 
 ## Erreurs
 

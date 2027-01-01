@@ -35,4 +35,4 @@ jamais empêcher d'enregistrer une recette.
 
 ## Où dans le code
 
-`src/modules/notifications/`, `supabase/updates/2027-01-01-notifications.sql`, `supabase/push-schedule.sql`. Guide : `deploy/NOTIFICATIONS.md`
+`src/modules/notifications/`, `supabase/updates/2027-01-02-notifications.sql`, `supabase/push-schedule.sql`. Guide : `deploy/NOTIFICATIONS.md`

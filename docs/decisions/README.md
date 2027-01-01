@@ -16,8 +16,9 @@ fonctionne, lisez plutôt [FONCTIONNEMENT.md](../FONCTIONNEMENT.md).
 | [0009](0009-site-sur-cloudflare-workers.md) | Le site en ligne sur Cloudflare Workers | 2027-01-01 | Acceptée |
 | [0010](0010-versions-automatiques.md) | Versions calculées par Release Please, SQL à la main | 2026-12-31 | Acceptée |
 | [0011](0011-noms-de-la-base-sans-orm.md) | Les noms de la base dans un seul fichier, sans ORM | 2027-01-01 | Acceptée |
-| [0012](0012-a-faire-et-notifications-sans-realtime.md) | « À faire » toutes les 5 minutes et notifications, sans Realtime | 2027-01-01 | Acceptée, code en relecture |
+| [0012](0012-a-faire-et-notifications-sans-realtime.md) | « À faire » toutes les 5 minutes et notifications, sans Realtime | 2027-01-01 | Acceptée, notifications en relecture |
 | [0013](0013-relance-des-notifications.md) | Notifications mises en file, avec relances limitées | 2027-01-01 | Acceptée, code en relecture |
+| [0014](0014-journal-ecrit-par-la-base.md) | Un journal des suppressions et des droits, écrit par la base | 2027-01-01 | Acceptée |
 
 Les fiches 0001 à 0011 ont été écrites après coup, le 2027-01-01, à partir des échanges du projet et du code.
 
@@ -26,7 +27,7 @@ Les fiches 0001 à 0011 ont été écrites après coup, le 2027-01-01, à partir
 Écrivez une fiche quand il y a au moins deux solutions possibles et que le choix serait coûteux à changer, ou surprendrait un nouveau développeur.
 Un bouton, un texte ou une correction n'en demandent pas.
 
-1. Copiez [modele.md](modele.md) sous le numéro suivant : `0014-sujet-court.md`. Une page au maximum.
+1. Copiez [modele.md](modele.md) sous le numéro suivant : `0015-sujet-court.md`. Une page au maximum.
 2. Ajoutez la ligne dans le tableau ci-dessus.
 3. Mettez la fiche dans la même pull request que le code. Elle est acceptée quand la pull request est fusionnée.
 
