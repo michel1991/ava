@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { supabaseStore } from '../src/lib/store.js'
+import { deletionMessage } from '../src/modules/shared/ui/messages.js'
 
 const conflict = { code: '23505', message: 'duplicate key' }
 
@@ -68,4 +69,8 @@ it('the photos are deleted after the record, and kept when the record could not 
   const fails = fake({ failDelete: true })
   await expect(fails.store.deleteInspection(inspection)).rejects.toThrow()
   expect(fails.done).toEqual([])
+})
+it('a deletion that reached the database but deleted nothing does not blame the connection', () => {
+  expect(deletionMessage({ code: 'PGRST116' })).toMatch('n’existe plus')
+  expect(deletionMessage(new TypeError('Failed to fetch'))).toMatch('connexion')
 })

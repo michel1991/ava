@@ -4,6 +4,7 @@ import { reportError } from '../lib/errorReporter.js'
 import { fmtDate, fmtNum } from '../lib/image.js'
 import { ZONES } from '../lib/zones.js'
 import { useCan } from '../modules/access/ui/session.jsx'
+import { deletionMessage } from '../modules/shared/ui/messages.js'
 import { CarDiagram, Lightbox, PhotoBoxes, zoneState } from './ui.jsx'
 
 export default function InspectionView({ id }) {
@@ -13,7 +14,7 @@ export default function InspectionView({ id }) {
   const [urls, setUrls] = useState({})
   const [big, setBig] = useState(null)
   const [sure, setSure] = useState(false)
-  const [notDeleted, setNotDeleted] = useState(false)
+  const [notDeleted, setNotDeleted] = useState('')
   const [err, setErr] = useState('')
 
   useEffect(() => {
@@ -39,12 +40,12 @@ export default function InspectionView({ id }) {
   async function remove() {
     if (!sure) return setSure(true)
     try {
-      setNotDeleted(false)
+      setNotDeleted('')
       await store.deleteInspection(i)
       location.hash = back
     } catch (e) {
       reportError(e)
-      setNotDeleted(true)
+      setNotDeleted(deletionMessage(e))
     }
   }
 
@@ -114,7 +115,7 @@ export default function InspectionView({ id }) {
           })}
         </div>
       </div>
-      {notDeleted && <p role="alert" className="font-semibold text-alert">Suppression impossible. Vérifiez la connexion et réessayez.</p>}
+      {notDeleted && <p role="alert" className="font-semibold text-alert">{notDeleted}</p>}
       {can('inspection.delete') && <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
         {sure ? 'Confirmer la suppression' : 'Supprimer ce contrôle'}
       </button>}

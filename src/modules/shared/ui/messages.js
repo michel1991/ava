@@ -43,6 +43,11 @@ export function messageFor(error) {
   return `Une erreur inattendue s’est produite. Elle a été signalée à l’administrateur${ref ? ` (référence ${ref.slice(0, 8)})` : ''}.`
 }
 
+// PGRST116: the database answered, but no row was deleted. It hides which of the two reasons applies.
+export const deletionMessage = (error) => error?.code === 'PGRST116'
+  ? 'Rien n’a été supprimé : cette fiche n’existe plus, ou votre rôle ne permet pas de la supprimer.'
+  : 'Suppression impossible. Vérifiez la connexion et réessayez.'
+
 export const PERMISSION_GROUPS = [
   ['Recettes', {
     'remittance.read.own': 'Voir ses propres recettes',
