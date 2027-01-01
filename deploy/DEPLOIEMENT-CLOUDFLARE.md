@@ -63,11 +63,11 @@ Sans terminal : **Edge Functions > Deploy a new function > Via Editor**, nommez-
 `dist-functions/dashboard/index.js` (environ 520 lignes, seulement le code de l'application), déployez, puis désactivez la vérification JWT dans les réglages de la fonction
 (la fonction vérifie elle-même le compte).
 
-Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.1.2"`. <!-- x-release-please-version -->
+Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.2.0"`. <!-- x-release-please-version -->
 
 ## 3. Le site
 
-1. Dans le site compilé (`site-cloudflare-v2.1.2.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` : <!-- x-release-please-version -->
+1. Dans le site compilé (`site-cloudflare-v2.2.0.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` : <!-- x-release-please-version -->
    ```js
    window.APP_CONFIG = {
      SUPABASE_URL: 'https://<reference>.supabase.co',
