@@ -28,6 +28,8 @@ function supabaseStore() {
 
     listVehicles: () => sb.from('vehicles').select('*').order('plate').then(ok),
     addVehicle: (v) => sb.from('vehicles').insert(v).select().single().then(ok),
+    // single() : sans le droit vehicle.manage, aucune ligne ne revient et l'appel échoue au lieu de réussir à vide.
+    updateVehicle: (id, v) => sb.from('vehicles').update(v).eq('id', id).select().single().then(ok),
     async deleteVehicle(id) {
       const ins = await this.listInspections(id)
       await removePhotos(ins)
@@ -116,6 +118,11 @@ function demoStore() {
     async addVehicle(v) {
       const row = { ...v, id: uid(), created_at: new Date().toISOString() }
       await put('vehicles', row.id, row)
+      return row
+    },
+    async updateVehicle(id, v) {
+      const row = { ...(await get('vehicles', id)), ...v }
+      await put('vehicles', id, row)
       return row
     },
     async deleteVehicle(id) {

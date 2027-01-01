@@ -53,7 +53,7 @@ export const PERMISSION_GROUPS = [
   }],
   ['Véhicules et contrôles', {
     'vehicle.read': 'Voir les véhicules',
-    'vehicle.manage': 'Ajouter et supprimer des véhicules',
+    'vehicle.manage': 'Ajouter, modifier et supprimer des véhicules',
     'inspection.read': 'Voir les contrôles',
     'inspection.create': 'Faire un contrôle',
     'inspection.delete': 'Supprimer un contrôle',
