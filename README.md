@@ -117,7 +117,7 @@ src/modules/
 src/App.jsx                 navigation selon les droits du compte
 src/components/  src/lib/   version 1 : véhicules, contrôles, caméra, IA
 supabase/
-  schema.sql                tables de la version 1, inchangé
+  schema.sql                tables de la version 1, une seule fois
   remittances.sql           tables, droits et règles de la version 2 (peut être relancé)
   updates/                  changements suivants de la base, un fichier par changement
   remittances.rollback.sql  retour aux règles de la version 1, sans rien supprimer
