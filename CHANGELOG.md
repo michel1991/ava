@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/michel1991/ava/compare/v2.3.0...v2.4.0) (2027-01-01)
+
+
+### Nouveautés
+
+* ajoute un bouton « Prévenir » après un incident ou une recette ([#23](https://github.com/michel1991/ava/issues/23)) ([6647a98](https://github.com/michel1991/ava/commit/6647a98e68f484eedec785b13c02e6a062c4fd65))
+
 ## [2.3.0](https://github.com/michel1991/ava/compare/v2.2.2...v2.3.0) (2027-01-01)
 
 
