@@ -30,7 +30,7 @@ spec:
           args: ["start", "--main-service", "/releases/$(RELEASE)/functions/api"]
           ports: [{ name: http, containerPort: 9000 }]
           env:
-            - { name: RELEASE, value: "2.0.1" } # x-release-please-version
+            - { name: RELEASE, value: "2.1.0" } # x-release-please-version
             - { name: SUPABASE_URL, value: "http://web" }
             - name: SUPABASE_SERVICE_ROLE_KEY
               valueFrom: { secretKeyRef: { name: supabase, key: SERVICE_ROLE_KEY } }
