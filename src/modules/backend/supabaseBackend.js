@@ -98,7 +98,7 @@ export function supabaseBackend(sb) {
     },
 
     tasks: {
-      // Asked every minute: only the rows that can matter to this person. tasksFor() then decides.
+      // Asked again and again (TASKS_REFRESH_MINUTES): only the rows that can matter to this person. tasksFor() then decides.
       /** @param {import('../tasks/domain/tasks.js').Actor} me */
       async list(me) {
         const driver = await tables.drivers.get({ userId: me.id })

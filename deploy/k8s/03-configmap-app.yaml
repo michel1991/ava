@@ -12,6 +12,7 @@ data:
       // Supabase answers on the same address as the site: nothing to change if the node IP changes.
       SUPABASE_URL: location.origin,
       SUPABASE_ANON_KEY: '__ANON_KEY__',
+      TASKS_REFRESH_MINUTES: 5, // update of "À faire" while the app is on screen; 0 = only when it is opened or comes back
       FEATURES: {
         remittances: true, // false = back to the version 1 screens
       },

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { fmtDate } from '../../../lib/image.js'
 import { isOverdue } from '../../remittances/domain/remittance.js'
 import { Async, day, Empty, fcfa, Page } from '../../shared/ui/components.jsx'
@@ -21,6 +22,10 @@ const KINDS = {
 
 export default function Tasks() {
   const state = useTasks()
+  useEffect(() => {
+    if (state.data) state.reload() // opening the page shows the latest; at start-up the provider is already loading
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <Page title="À faire">
       <Async state={state}>
