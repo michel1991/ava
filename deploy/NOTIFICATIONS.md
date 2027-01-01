@@ -108,8 +108,8 @@ Dans cet ordre. Les commandes se lancent dans un terminal Bash (Linux, macOS, WS
    ```sql
    select jobname from cron.job order by jobname;
    ```
-6. **L'essai**, avec 2 ou 3 personnes, dont un Android et un iPhone. Un superviseur ouvre **À faire > Activer les notifications**. Un de ses chauffeurs déclare un
-   incident depuis un autre appareil et un autre compte : on n'est jamais prévenu de sa propre action.
+6. **L'essai**, avec 2 ou 3 personnes, dont un Android et un iPhone. Un administrateur ouvre **À faire > Activer les notifications** sur son téléphone, puis
+   verrouille l'écran. Une autre personne, avec son propre compte, déclare un incident : on n'est jamais prévenu de sa propre action.
 
 ## Cluster Kubernetes
 
@@ -132,7 +132,7 @@ sed "s#'https://<reference>.supabase.co/functions/v1/api/push/dispatch'#'http://
 | Pas d'encart dans « À faire » | Clés absentes de la fonction, ou ancienne version du site |
 | « Ajoutez d'abord l'application à l'écran d'accueil » | iPhone ou iPad : obligatoire pour Apple, à partir d'iOS 16.4 |
 | « Cet appareil ne peut pas recevoir » | Adresse en `http://`, certificat non reconnu, ou navigation privée |
-| Activées, mais rien n'arrive | Économie de batterie du téléphone, ou étape 4 oubliée. Voyez la requête ci-dessous |
+| Activées, mais rien n'arrive | Économie de batterie du téléphone, ou étape 5 oubliée. Voyez la requête ci-dessous |
 | `PUSH_FAILED` dans **Admin > Erreurs** | Le message donne la réponse de Google ou d'Apple. `401` ou `403` : mauvaises clés |
 
 ```sql
@@ -141,7 +141,7 @@ select status_code, error_msg, created from net._http_response order by id desc 
 ```
 
 `SENT` : accepté par Google ou Apple, sans garantie d'affichage. `SKIPPED` : personne non concernée, ou action déjà faite. `PENDING` avec 0 essai : la fonction
-n'est pas appelée (étape 4).
+n'est pas appelée (étape 5).
 
 ## Tout arrêter
 
