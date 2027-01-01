@@ -6,7 +6,7 @@ dégâts sur la carrosserie et signale en rouge ceux qui n'étaient pas là au c
 
 - Fonctionne sur Android, iPhone et ordinateur, dans le navigateur. S'installe sur l'écran d'accueil comme une appli.
 - Plusieurs comptes, avec des droits que l'administrateur règle lui-même.
-- Gratuit : hébergement Cloudflare Pages, données sur Supabase (offre gratuite), IA exécutée sur le téléphone.
+- Gratuit : hébergement Cloudflare Workers, données sur Supabase (offre gratuite), IA exécutée sur le téléphone.
 
 ## Version 2 : recettes, chauffeurs, incidents et droits
 
@@ -59,7 +59,7 @@ npm run dev
 | Environnement | Guide |
 |---|---|
 | Local, sur votre cluster kubeadm, avec Supabase dans le cluster | [deploy/DEPLOIEMENT-KUBERNETES.md](deploy/DEPLOIEMENT-KUBERNETES.md) |
-| Production, sur Cloudflare Pages et Supabase en ligne | [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md) |
+| Production, sur Cloudflare Workers et Supabase en ligne | [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md) |
 
 Les deux guides expliquent aussi le retour à la version 1. Aucune donnée n'est supprimée dans ce cas.
 
