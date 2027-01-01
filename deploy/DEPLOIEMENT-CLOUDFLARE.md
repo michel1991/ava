@@ -17,6 +17,8 @@ Une fois les réglages ci-dessous faits, GitHub Actions remplace les étapes 2 e
 Pour remettre une ancienne version : **Actions > Mise en production > Run workflow**, avec son étiquette. Seules les versions
 créées par cette chaîne sont possibles, et la base ne revient pas en arrière.
 
+En cas d'échec, et pour savoir ce que fait chaque workflow : [WORKFLOWS.md](WORKFLOWS.md).
+
 Réglages, dans **Settings > Environments > production** du dépôt :
 
 | Type | Nom | Valeur |
