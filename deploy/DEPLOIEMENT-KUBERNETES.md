@@ -33,9 +33,11 @@ ces tailles tant que le disque a de la place.
 
 **b. Copier le projet sur ce nœud**, dans `/srv/vehicle-control` (le fichier `/srv/vehicle-control/package.json` doit exister).
 
-**c. Choisir votre compte administrateur.** Dans `deploy/k8s/02-secrets.yaml`, changez `ADMIN_EMAIL` et `ADMIN_PASSWORD`.
-Les autres valeurs sont déjà remplies, tirées au hasard. Ne les changez plus après le premier déploiement et gardez une copie
-de ce fichier en lieu sûr. Il est ignoré par git : ne le publiez pas.
+**c. Préparer `deploy/k8s/02-secrets.yaml`** : mots de passe, clés et certificat. Il n'est pas dans Git.
+- Vous l'avez déjà, par exemple dans un zip reçu : gardez-le, changez seulement `ADMIN_EMAIL` et `ADMIN_PASSWORD`.
+- Vous ne l'avez pas : fabriquez-le avec [l'étape 8](#8-fabriquer-02-secretsyaml).
+
+Ne changez plus rien dedans après le premier déploiement, gardez-en une copie en lieu sûr et ne le publiez pas.
 
 ## 2. Déployer
 
@@ -138,20 +140,34 @@ kubectl apply -f deploy/k8s/21-migrate-job.yaml
 `kubectl delete -f deploy/k8s/` retire l'application. Les données restent dans `/var/lib/vehicle-control` et sont
 reprises au déploiement suivant, avec le même `02-secrets.yaml`.
 
-## 8. Facultatif : fabriquer vos propres clés
+## 8. Fabriquer `02-secrets.yaml`
 
-Avant le premier déploiement seulement. Cette commande (Node.js) affiche quatre lignes à coller dans `02-secrets.yaml` :
+**Avant le premier déploiement seulement**, sur une machine avec Node.js, `openssl` et `kubectl`. Le modèle est
+[modeles/02-secrets.exemple.yaml](modeles/02-secrets.exemple.yaml). À la racine du projet :
+
+1. Créez le fichier avec des mots de passe et des clés tirés au hasard. La commande refuse d'écraser un fichier existant :
+   ```bash
+   node -e '
+   const c = require("crypto"), f = require("fs"), b = (x) => Buffer.from(x).toString("base64url"), s = c.randomBytes(32).toString("hex"), n = Math.floor(Date.now() / 1000)
+   const jwt = (role) => { const t = b(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b(JSON.stringify({ role, iss: "supabase", iat: n, exp: n + 315360000 })); return t + "." + c.createHmac("sha256", s).update(t).digest("base64url") }
+   const v = { POSTGRES_PASSWORD: c.randomBytes(24).toString("hex"), JWT_SECRET: s, ANON_KEY: jwt("anon"), SERVICE_ROLE_KEY: jwt("service_role"), ADMIN_PASSWORD: c.randomBytes(8).toString("hex") }
+   f.writeFileSync("deploy/k8s/02-secrets.yaml", f.readFileSync("deploy/modeles/02-secrets.exemple.yaml", "utf8").replace(/"__(\w+)__"/g, (_, k) => JSON.stringify(v[k])), { flag: "wx", mode: 0o600 })'
+   ```
+2. Ajoutez le certificat HTTPS, avec l'adresse de votre nœud :
+   ```bash
+   openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=vehicle-control" -addext "subjectAltName=IP:<IP-du-noeud>" -keyout tls.key -out tls.crt
+   kubectl -n vehicle-control create secret tls web-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml >> deploy/k8s/02-secrets.yaml
+   rm tls.key tls.crt
+   ```
+3. Ouvrez `deploy/k8s/02-secrets.yaml` et choisissez `ADMIN_EMAIL` et `ADMIN_PASSWORD`. Gardez une copie du fichier en lieu sûr.
+
+**Renouveler le certificat** (il dure 825 jours) : relancez la commande `openssl` ci-dessus, puis :
 
 ```bash
-node -e '
-const c = require("crypto"), b = (x) => Buffer.from(x).toString("base64url"), s = c.randomBytes(32).toString("hex"), n = Math.floor(Date.now() / 1000)
-const jwt = (role) => { const t = b(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b(JSON.stringify({ role, iss: "supabase", iat: n, exp: n + 315360000 })); return t + "." + c.createHmac("sha256", s).update(t).digest("base64url") }
-console.log(`  POSTGRES_PASSWORD: "${c.randomBytes(24).toString("hex")}"\n  JWT_SECRET: "${s}"\n  ANON_KEY: "${jwt("anon")}"\n  SERVICE_ROLE_KEY: "${jwt("service_role")}"`)'
+kubectl -n vehicle-control create secret tls web-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml
 ```
 
-Pour un certificat au nom de votre serveur, puis `kubectl -n vehicle-control rollout restart deployment/web` :
+Collez le résultat à la place du second Secret du fichier, appliquez le fichier, puis lancez `kubectl -n vehicle-control rollout restart deployment/web`.
 
-```bash
-openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=vehicle-control" -addext "subjectAltName=IP:<IP-du-noeud>" -keyout tls.key -out tls.crt
-kubectl -n vehicle-control create secret tls web-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml   # à coller à la place du second Secret
-```
+**Fichier perdu, mais l'application tourne encore :** n'en fabriquez pas un nouveau. Récupérez les valeurs, encodées en base64 :
+`kubectl -n vehicle-control get secret supabase web-tls -o yaml`.
