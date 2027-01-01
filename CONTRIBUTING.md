@@ -305,6 +305,16 @@ PR_TITLE='feat: ajoute un filtre par chauffeur' node scripts/check-commits.mjs o
 Pour corriger le dernier commit de votre branche : `git commit --amend`, puis `git push --force-with-lease`. Pour un commit plus ancien :
 `git rebase -i origin/main`, puis `reword`. Ne faites jamais cela sur `main`.
 
+#### Rendre le contrôle bloquant
+
+Cette étape est à faire une seule fois, par l'administrateur du dépôt. Sans elle, le rouge avertit, mais n'empêche pas la fusion.
+
+1. Ouvrez [Settings > Rules](https://github.com/michel1991/ava/settings/rules) et créez une règle de branche (**branch ruleset**) active sur `main`.
+2. Cochez **Require status checks to pass** et ajoutez le contrôle `commits`.
+
+GitHub pourra alors vous demander d'approuver le lancement des contrôles sur les pull requests de version, car un robot les ouvre.
+Approuvez-le, attendez le vert, puis fusionnez.
+
 ### Corriger un message déjà fusionné
 
 Ne réécrivez pas l'historique de `main`. Si la pull request a été fusionnée avec **Squash and merge**, ajoutez ceci à la fin de sa description :
