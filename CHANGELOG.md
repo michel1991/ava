@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/michel1991/ava/compare/v2.2.0...v2.2.1) (2027-01-01)
+
+
+### Corrections
+
+* protège les contrôles, les incidents et les photos ([#16](https://github.com/michel1991/ava/issues/16)) ([6c2fae6](https://github.com/michel1991/ava/commit/6c2fae63160f6ccaeb031190f1bd3b3317260d6c))
+
 ## [2.2.0](https://github.com/michel1991/ava/compare/v2.1.2...v2.2.0) (2027-01-01)
 
 
