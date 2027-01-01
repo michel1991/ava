@@ -1,6 +1,6 @@
-# Mettre en production : Cloudflare Pages et Supabase
+# Mettre en production : Cloudflare Workers et Supabase
 
-Cloudflare Pages sert le site. Supabase en ligne garde les comptes, les données, les photos et exécute la fonction serveur.
+Un Worker Cloudflare sert le site (adresse en `.workers.dev`). Supabase en ligne garde les comptes, les données, les photos et exécute la fonction serveur.
 L'ordre compte : **base, puis fonction, puis site**. La version 1 en ligne continue de fonctionner à chaque étape.
 
 ## Livraison automatique
@@ -22,13 +22,14 @@ Réglages, dans **Settings > Environments > production** du dépôt :
 | Type | Nom | Valeur |
 |---|---|---|
 | Secret | `SUPABASE_ACCESS_TOKEN` | Supabase > Account > Access Tokens |
-| Secret | `CLOUDFLARE_API_TOKEN` | Jeton Cloudflare limité à « Cloudflare Pages : Edit » |
+| Secret | `CLOUDFLARE_API_TOKEN` | Jeton Cloudflare limité à **Account / Workers Scripts / Edit**, sur ce seul compte |
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Identifiant du compte Cloudflare |
 | Variable | `SUPABASE_PROJECT_REF` | La référence du projet |
 | Variable | `SUPABASE_ANON_KEY` | Clé anon ou publishable, jamais `service_role` ou `secret` |
-| Variable | `CLOUDFLARE_PAGES_PROJECT` | Nom du projet Pages |
-| Variable facultative | `CLOUDFLARE_PAGES_BRANCH` | Branche de production du projet Pages, si ce n'est pas `main` |
+| Variable | `CLOUDFLARE_PAGES_PROJECT` | Nom exact du Worker, par exemple `ava`. Un nom inconnu crée un nouveau Worker. La variable garde son ancien nom |
 | Variable facultative | `REMITTANCES_ENABLED` | `false` pour revenir aux écrans de la version 1 |
+
+Si le Worker est relié au dépôt dans Cloudflare (**Settings > Build**), déconnectez-le : sinon Cloudflare publie aussi chaque envoi sur `main`.
 
 Cochez aussi **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**.
 
@@ -71,19 +72,23 @@ Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répo
    }
    ```
    Cette clé est publique par nature. N'y mettez **jamais** la clé `service_role` ou `secret`.
-2. Dans Cloudflare, **Workers & Pages** > votre projet > **Create a new deployment**. Choisissez d'abord **Preview** et déposez le dossier :
-   vous testez la version 2 à une adresse à part, pendant que vos utilisateurs restent sur la version 1.
-   Attention, l'aperçu utilise la vraie base : ce que vous y saisissez est réel.
-3. Si tout va bien, recommencez avec **Production**.
-
-En ligne de commande : `npx wrangler pages deploy dist --project-name <projet>`, avec `--branch=essai` pour l'aperçu.
+2. Connectez-vous avec `npx wrangler login`, puis envoyez un aperçu : vous testez la nouvelle version à une adresse à part,
+   pendant que vos utilisateurs gardent l'ancienne. Attention, l'aperçu utilise la vraie base : ce que vous y saisissez est réel.
+   ```bash
+   npx wrangler versions upload --name <worker> --assets dist --compatibility-date 2026-12-01 --keep-vars --preview-alias essai
+   ```
+   L'adresse s'affiche à la fin, si les **Preview URLs** sont activées dans les réglages du Worker.
+3. Si tout va bien, publiez :
+   ```bash
+   npx wrangler deploy --name <worker> --assets dist --compatibility-date 2026-12-01 --keep-vars --autoconfig=false
+   ```
 
 ## 4. Revenir en arrière
 
 | Problème | Action | Effet |
 |---|---|---|
 | Le nouveau module gêne | `remittances: false` dans `config.js`, puis nouveau déploiement | Écrans de la version 1 |
-| Le site ne va pas | Projet > **Deployments** > menu à trois points d'un ancien déploiement > **Rollback** | Le site précédent revient tout de suite, `config.js` compris |
+| Le site ne va pas | Worker > **Deployments** > menu à trois points d'une ancienne version > **Rollback** | Le site précédent revient tout de suite, `config.js` compris |
 | Les règles d'accès gênent | Exécutez `supabase/remittances.rollback.sql` dans SQL Editor | Règles de la version 1. Aucune donnée supprimée, réversible avec `remittances.sql` |
 
 La version 1 du site fonctionne sur la base de la version 2 : dans la plupart des cas, la deuxième ligne suffit.
