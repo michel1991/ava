@@ -1,7 +1,7 @@
 {
   "name": "inspection-vehicule",
   "private": true,
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Application web libre pour contrôler l'état d'un véhicule de location à chaque inspection, avec détection des dégâts par IA dans le navigateur.",
   "license": "MIT",
   "type": "module",
