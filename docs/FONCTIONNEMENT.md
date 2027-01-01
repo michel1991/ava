@@ -12,7 +12,7 @@ dans le code. La raison des choix est dans les [décisions d'architecture](decis
 | [Chauffeurs](#chauffeurs) | |
 | [Incidents](#incidents) | |
 | [Page « À faire »](#page--à-faire-) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md) |
-| [Notifications](#notifications) (PR 12) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md), [0013](decisions/0013-relance-des-notifications.md) |
+| [Notifications](#notifications) (prévues, pas disponibles) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md), [0013](decisions/0013-relance-des-notifications.md) |
 | [Journal](#journal) | [0014](decisions/0014-journal-ecrit-par-la-base.md) |
 | [Erreurs](#erreurs) | [0007](decisions/0007-journal-des-erreurs.md) |
 | [Mode démo](#mode-démo) | [0001](decisions/0001-application-web-et-supabase.md) |
@@ -136,7 +136,6 @@ Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 | Incident résolu | La personne qui l'a déclaré |
 
 - La liste se met à jour à l'ouverture, au retour sur l'application, et toutes les 5 minutes à l'écran (`TASKS_REFRESH_MINUTES`).
-  Si les notifications sont activées sur l'appareil, l'arrivée d'une notification la met aussi à jour tout de suite.
 - Une tâche disparaît quand l'action est faite. Les simples informations partent avec « vu », ou après 7 jours. « Vu » est gardé sur l'appareil seulement.
 - Si rien n'a pu être chargé, le menu affiche « ! » : l'absence de chiffre voudrait dire « rien à faire ».
 
@@ -144,19 +143,8 @@ Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
 
 ## Notifications
 
-> Apportées par la [PR 12](https://github.com/michel1991/ava/pull/12), pas encore fusionnée à l'écriture de ce guide. Elles restent éteintes tant que les clés ne sont pas installées.
-
-1. La personne touche **Activer les notifications** dans « À faire ». Sur iPhone, l'application doit d'abord être sur l'écran d'accueil.
-2. Une recette ou un incident est enregistré. La base ajoute dans la même opération un envoi par appareil inscrit.
-3. La fonction serveur garde les personnes concernées, selon les règles de « À faire », et envoie le message.
-4. Un échec passager est relancé 4 fois au maximum. Ensuite, il apparaît dans **Admin > Erreurs**.
-
-Quatre événements préviennent : recette à réceptionner, écart de montant, incident déclaré, incident résolu. Une notification peut se perdre : « À faire »
-reste la référence.
-
-**Se déconnecter désinscrit l'appareil.** Sur un téléphone partagé, chacun réactive donc les siennes.
-
-Installation, dépannage, rôle de chaque fichier et ajout d'un événement : `deploy/NOTIFICATIONS.md`, dans la PR 12.
+**Prévues, pas disponibles.** Aujourd'hui, l'application ne prévient personne quand elle est fermée : il faut ouvrir « À faire ».
+Le projet et la raison du report sont dans la fiche [0013](decisions/0013-relance-des-notifications.md).
 
 ## Journal
 

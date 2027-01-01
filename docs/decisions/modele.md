@@ -1,7 +1,7 @@
 # 00XX. La décision, en une phrase
 
 - **Date** : AAAA-MM-JJ
-- **Statut** : Proposée, Acceptée ou Remplacée par 00XX
+- **Statut** : Proposée, Acceptée, Reportée ou Remplacée par 00XX
 
 ## Problème
 
