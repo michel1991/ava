@@ -7,14 +7,29 @@ import { BUCKETS, TABLES } from '../src/modules/shared/schema.js'
 
 // A name changed in one place and forgotten in another must fail here, not in front of a user.
 
+const updates = readdirSync('supabase/updates').filter((f) => f.endsWith('.sql')).sort()
+const allSql = () => ['schema.sql', 'remittances.sql', ...updates.map((f) => `updates/${f}`)].map((f) => readFileSync(`supabase/${f}`, 'utf8')).join('\n')
+
+/** Why a script of supabase/updates could lose data or fail when "migrate" runs it again. */
+function updateProblems(name, text) {
+  const sql = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  return [
+    [!/^\d{4}-\d\d-\d\d-[a-z0-9-]+\.sql$/.test(name), 'name it YYYY-MM-DD-subject.sql'],
+    [/\b(drop\s+(table|column|schema)|truncate|delete\s+from)\b/i.test(sql), 'it deletes data'],
+    [/^\s*(begin|commit|rollback)\s*;/im.test(sql), 'no begin / commit: migrate already uses a transaction'],
+    [/\b(create\s+table|add\s+column)\s+(?!if\s+not\s+exists)/i.test(sql), 'add "if not exists", the script runs several times'],
+  ].filter(([bad]) => bad).map(([, why]) => `${name}: ${why}`)
+}
+
 /** Tables and columns as the SQL files leave them, `alter table ... rename column a to b` included. */
 function sqlTables() {
-  const sql = ['schema', 'remittances'].map((f) => readFileSync(`supabase/${f}.sql`, 'utf8')).join('\n').replace(/--.*$/gm, '')
+  const sql = allSql().replace(/--.*$/gm, '')
   const tables = {}
   for (const [, name, body] of sql.matchAll(/create table if not exists public\.(\w+) \(\n([\s\S]+?)\n\);/g)) {
     // Columns are indented by two spaces; the rest of a long constraint is indented further.
     tables[name] = [...body.matchAll(/^ {2}(\w+)/gm)].map((m) => m[1]).filter((c) => !['constraint', 'primary', 'unique', 'check'].includes(c))
   }
+  for (const [, name, column] of sql.matchAll(/alter table public\.(\w+) add column if not exists (\w+)/g)) tables[name].push(column)
   for (const [, name, from, to] of sql.matchAll(/alter table public\.(\w+) rename column (\w+) to (\w+)/g)) {
     tables[name] = tables[name].map((c) => (c === from ? to : c))
   }
@@ -31,7 +46,7 @@ it('schema.js lists exactly the tables and columns of the SQL files', () => {
 })
 
 it('the folders of schema.js are those of the SQL files, and are not named elsewhere', () => {
-  const sql = ['schema', 'remittances'].map((f) => readFileSync(`supabase/${f}.sql`, 'utf8')).join('\n')
+  const sql = allSql()
   const created = [...sql.matchAll(/insert into storage\.buckets [^;]+;/g)].flatMap(([s]) => [...s.matchAll(/\('(\w+)', '\w+'/g)].map((m) => m[1]))
   expect(Object.values(BUCKETS).sort()).toEqual(created.sort())
   expect(sources.filter((f) => /storage\s*\.from\(['"`]|signedUrls\(['"`]|bucket = ['"`]/.test(code(f)))).toEqual([])
@@ -89,4 +104,10 @@ it('a query is sent with the names of the database', async () => {
   expect(calls).toEqual([
     ['from', 'inspections'], ['select', 'id,new_count'], ['eq', 'vehicle_id', 'v'], ['order', 'created_at', { ascending: false }], ['limit', 5],
   ])
+})
+
+it('the scripts of supabase/updates keep the data and can run again', () => {
+  expect(updates.flatMap((f) => updateProblems(f, readFileSync(`supabase/updates/${f}`, 'utf8')))).toEqual([])
+  expect(updateProblems('2027-01-15-mileage.sql', 'alter table public.vehicles add column if not exists mileage integer;')).toEqual([])
+  expect(updateProblems('mileage.sql', 'begin;\ndrop table public.vehicles;\ncreate table public.a (\n  id int\n);\ncommit;')).toHaveLength(4)
 })

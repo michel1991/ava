@@ -33,6 +33,13 @@ spec:
               # schema.sql opens the version 1 tables to every account: first installation only.
               if [ "$(q -Atc "select to_regclass('public.vehicles') is null")" = t ]; then q -f /src/supabase/schema.sql; fi
               q -f /src/supabase/remittances.sql
+              # Later changes, in the order of their names. Each one is applied entirely or not at all.
+              for f in /src/supabase/updates/*.sql; do
+                [ -e "$f" ] || continue
+                echo "Applying $(basename "$f")"
+                q --single-transaction -f "$f"
+              done
+              echo "Database up to date"
           env:
             - name: PGPASSWORD
               valueFrom: { secretKeyRef: { name: supabase, key: POSTGRES_PASSWORD } }

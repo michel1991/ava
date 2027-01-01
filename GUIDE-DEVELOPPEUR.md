@@ -95,7 +95,7 @@ Ce dépôt ne contient aucun identifiant. Ne demandez pas ceux de la production,
 
 1. Créez un compte et un projet sur [supabase.com](https://supabase.com). L'offre gratuite permet deux projets actifs, mis en pause après
    une semaine sans activité. Gardez le mot de passe de la base en lieu sûr.
-2. Dans **SQL Editor > New query**, exécutez tout le contenu de `supabase/schema.sql`, puis celui de `supabase/remittances.sql`, dans cet ordre.
+2. Dans **SQL Editor > New query**, exécutez tout le contenu de `supabase/schema.sql`, puis celui de `supabase/remittances.sql`, puis les fichiers de `supabase/updates/`, dans cet ordre.
 3. Dans **Authentication > Sign In / Providers**, désactivez **Allow new users to sign up**.
 
 ### b. Créer vos identifiants de connexion
@@ -179,7 +179,7 @@ L'organisation des dossiers est décrite dans le [README](README.md#organisation
 | Les zones à photographier | `src/lib/zones.js` |
 | L'accès aux véhicules et contrôles | `src/lib/store.js` |
 | L'accès au reste des données | `src/modules/backend/` |
-| Une table, une colonne | `supabase/remittances.sql` et `src/modules/shared/schema.js` |
+| Une table, une colonne | Un nouveau fichier dans `supabase/updates/` ([règles](supabase/updates/LISEZMOI.md)) et `src/modules/shared/schema.js` |
 | Les règles d'accès de la base | `supabase/remittances.sql` |
 
 À savoir avant de commencer :
@@ -241,7 +241,7 @@ Pour installer l'application et Supabase sur un cluster local : [guide Kubernete
 | « E-mail ou mot de passe incorrect » | Le compte n'existe pas dans **ce** projet Supabase : [partie 4b](#b-créer-vos-identifiants-de-connexion) |
 | « Connexion impossible : le serveur ne répond pas correctement » | Adresse ou clé fausse dans `.env`, ou projet Supabase en pause |
 | « Votre compte n'a pas encore de rôle » | L'administrateur doit lui en donner un dans **Admin > Comptes** |
-| « La base de données n'est pas à jour » | Exécutez `supabase/remittances.sql` |
+| « La base de données n'est pas à jour » | Exécutez `supabase/remittances.sql`, puis les fichiers de `supabase/updates/` |
 | « La fonction serveur "api" n'est pas déployée » | [Partie 4d](#d-installer-la-fonction-serveur) |
 | « Indisponible en mode démo » | Normal : les comptes demandent Supabase |
 | Mes données de démo ont disparu | Autre navigateur, navigation privée ou autre port : regardez l'adresse |

@@ -42,7 +42,7 @@ Ne changez plus rien dedans après le premier déploiement, gardez-en une copie 
 ## 2. Déployer
 
 **Machine modeste ?** Installez les services un par un, sans compiler dans le cluster :
-[EXPLOITATION-KUBERNETES.md, étape 1](EXPLOITATION-KUBERNETES.md#1-première-mise-en-ligne).
+[EXPLOITATION-KUBERNETES.md, partie 3](EXPLOITATION-KUBERNETES.md#3-première-mise-en-ligne).
 
 Sinon, depuis le dossier du projet :
 
@@ -81,7 +81,7 @@ Connectez-vous avec `ADMIN_EMAIL` et `ADMIN_PASSWORD`, puis créez les autres co
 | `build` reste `ContainerCreating` | `/srv/vehicle-control` n'existe pas sur le nœud étiqueté |
 | `build` en `Error` | `kubectl -n vehicle-control logs job/build` : le plus souvent, pas d'accès Internet |
 | `migrate` en `Error` | `kubectl -n vehicle-control logs job/migrate --all-containers`. « Missing privileges » nomme le droit qui manque |
-| `functions` reste `Init:0/1` | Il attend la version compilée. [Chargez-la ou compilez-la](EXPLOITATION-KUBERNETES.md#trois-opérations-qui-reviennent-partout) : il démarre ensuite seul |
+| `functions` reste `Init:0/1` | Il attend la version compilée. [Chargez-la](EXPLOITATION-KUBERNETES.md#étape-5-charger-la-version) : il démarre ensuite seul |
 | `storage` reste `0/1 Running` | Normal pendant plusieurs minutes sur une machine lente. Au-delà de 20 minutes : `kubectl -n vehicle-control logs deployment/storage` |
 | `web` ou `functions` jamais prêts | La compilation n'est pas terminée, ou `RELEASE` désigne une version absente |
 | Une erreur dans l'application | **Admin > Erreurs** : message, fichier et ligne d'origine, compte et version concernés |
@@ -90,7 +90,7 @@ Connectez-vous avec `ADMIN_EMAIL` et `ADMIN_PASSWORD`, puis créez les autres co
 
 **Gardez votre propre `deploy/k8s/02-secrets.yaml`** : ne le remplacez pas par celui d'un nouveau zip, il contient le mot de passe de votre base.
 
-**Nouvelle version, fonction modifiée, peu de mémoire :** suivez [EXPLOITATION-KUBERNETES.md](EXPLOITATION-KUBERNETES.md#2-nouvelle-version).
+**Nouvelle version, fonction modifiée, nouveau script SQL, peu de mémoire :** suivez [EXPLOITATION-KUBERNETES.md](EXPLOITATION-KUBERNETES.md#1-compiler-lancer-vérifier).
 Le numéro `RELEASE` est écrit par Release Please : ne le changez pas à la main.
 
 **Si vous avez installé une version avec des volumes plus grands** (1 à 20 Gi), Kubernetes refuse de les réduire
@@ -107,7 +107,7 @@ kubectl apply -f deploy/k8s/
 
 1. **Masquer le nouveau module.** Mettez `remittances: false` dans `03-configmap-app.yaml`, puis `kubectl apply -f` ce fichier.
    Les écrans de la version 1 reviennent en une minute environ, au rechargement de la page.
-2. **Resservir une version précédente.** Les commandes sont dans [EXPLOITATION-KUBERNETES.md](EXPLOITATION-KUBERNETES.md#6-retour-arrière).
+2. **Resservir une version précédente.** Les commandes sont dans [EXPLOITATION-KUBERNETES.md](EXPLOITATION-KUBERNETES.md#5-retour-arrière).
 3. **Revenir aux règles d'accès de la version 1 dans la base.** Rien n'est supprimé :
    ```bash
    kubectl -n vehicle-control exec -i db-0 -c postgres -- psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 < supabase/remittances.rollback.sql
