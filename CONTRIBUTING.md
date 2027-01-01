@@ -1,7 +1,7 @@
 # Nommer ses commits
 
 Le début de chaque message de commit décide du prochain numéro de version. Release Please lit les messages arrivés sur `main`,
-calcule le numéro et prépare la pull request de version. Le format suit [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/).
+calcule le numéro et prépare la pull request de version. Ces règles sont **obligatoires** pour tous. Le format suit [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/).
 
 ## Le format
 
@@ -13,9 +13,98 @@ Pourquoi ce changement, si ce n'est pas évident.
 BREAKING CHANGE: ce qui ne marche plus et ce qu'il faut faire
 ```
 
-Seuls `type`, les deux-points et `description` sont obligatoires. Exemple : `fix(recettes): accepte un montant sans décimales`.
+`type`, les deux-points et `description` sont toujours obligatoires. Le `!` et `BREAKING CHANGE:` vont ensemble. Exemple : `fix(recettes): accepte un montant sans décimales`.
 
-## Choisir le type
+## L'essentiel : `fix`, `feat`, `feat!`
+
+Posez-vous ces questions dans l'ordre et arrêtez-vous au premier « oui » :
+
+1. Faut-il une action avant ou après la mise à jour, ou quelque chose disparaît-il ? **`feat!:`** (ou `fix!:`)
+2. L'utilisateur peut-il faire quelque chose de nouveau ? **`feat:`**
+3. Quelque chose qui ne marchait pas marche-t-il maintenant ? **`fix:`**
+4. Sinon, prenez un des [autres types](#tous-les-types).
+
+| Message | Version avant | Version après |
+|---|---|---|
+| `fix: corrige le total des recettes` | 2.0.1 | 2.0.**2** |
+| `feat: ajoute un filtre par chauffeur` | 2.0.1 | 2.**1**.0 |
+| `feat!: remplace les rôles par des droits` | 2.0.1 | **3**.0.0 |
+
+### `fix:` corriger un bug
+
+À utiliser **seulement** si une fonction existante donnait un mauvais résultat. Rien de nouveau, rien à faire pour mettre à jour.
+
+```
+fix: affiche la photo du contrôle précédent sur iPhone
+fix(recettes): refuse un montant négatif
+fix(incidents): garde la déclaration quand le réseau coupe
+```
+
+| Interdit | Pourquoi | Correct |
+|---|---|---|
+| `fix: bug` | N'explique rien | `fix(recettes): corrige le total du mois` |
+| `fix: ajoute l'export PDF` | C'est une nouveauté | `feat: ajoute l'export PDF` |
+| `fix: corrige une faute dans le README` | L'application ne change pas | `docs: corrige une faute dans le README` |
+
+### `feat:` ajouter une fonction
+
+À utiliser **seulement** si l'utilisateur voit une possibilité nouvelle, et si tout ce qui marchait avant marche encore sans rien faire.
+
+```
+feat: ajoute un filtre par chauffeur
+feat(recettes): permet d'exporter le mois en PDF
+feat(incidents): ajoute une photo à la déclaration
+```
+
+| Interdit | Pourquoi | Correct |
+|---|---|---|
+| `feat: déplace le calcul dans un module` | L'utilisateur ne voit rien | `refactor: déplace le calcul dans un module` |
+| `feat: ajoute des tests sur les montants` | L'utilisateur ne voit rien | `test: ajoute des tests sur les montants` |
+| `feat: remplace les rôles` avec un script SQL obligatoire | Une action est nécessaire | `feat!: remplace les rôles par des droits` |
+
+### `feat!:` casser l'existant
+
+À utiliser **dès que** la mise à jour demande une action ou retire quelque chose : script SQL obligatoire, réglage renommé,
+fonction supprimée, ancienne version du site qui ne marche plus avec la nouvelle base.
+
+Le `!` **et** le pied `BREAKING CHANGE:` sont tous les deux obligatoires. Le pied, en majuscules et après une ligne vide, dit quoi faire :
+
+```
+feat!: remplace les rôles par des droits
+
+BREAKING CHANGE: exécuter supabase/remittances.sql avant la mise en ligne
+```
+
+```
+feat(acces)!: supprime la connexion par téléphone
+
+BREAKING CHANGE: chaque compte doit avoir une adresse e-mail
+```
+
+Une correction qui casse l'existant s'écrit de la même façon :
+
+```
+fix(recettes)!: enregistre les montants en francs entiers
+
+BREAKING CHANGE: convertir les anciens montants avant la mise à jour
+```
+
+Le `!` marche avec tous les types (`refactor!:`, `perf!:`...) et donne toujours une version majeure.
+
+### Dans le terminal
+
+```bash
+git commit -m 'fix(recettes): refuse un montant négatif'
+git commit -m 'feat: ajoute un filtre par chauffeur'
+git commit -m 'feat!: remplace les rôles par des droits' -m 'BREAKING CHANGE: exécuter supabase/remittances.sql avant la mise en ligne'
+```
+
+Utilisez des **guillemets simples** : entre guillemets doubles, le shell peut interpréter le `!`.
+Si le message contient une apostrophe, lancez `git commit` sans `-m` et écrivez-le dans l'éditeur.
+
+## Tous les types
+
+Aucun autre type n'est accepté.
 
 | Type | Quand l'utiliser | Depuis 2.0.1 |
 |---|---|---|
@@ -37,26 +126,11 @@ Seuls `type`, les deux-points et `description` sont obligatoires. Exemple : `fix
 - **Une annulation ou une dépendance à livrer tout de suite** s'écrit `fix:`. Le message `Revert "..."` proposé par Git et GitHub
   ne crée pas de version : renommez-le, par exemple `fix: annule le nouveau calcul du total`.
 
-## Augmenter la version majeure
-
-Utilisez `!` quand la mise à jour demande une action ou retire quelque chose : script SQL obligatoire, réglage renommé,
-fonction supprimée, ancienne version du site qui ne marche plus avec la nouvelle base.
-
-```bash
-git commit -m 'feat!: remplace les rôles par des droits' -m 'BREAKING CHANGE: exécuter supabase/remittances.sql avant la mise en ligne'
-```
-
-Le `!` ou le pied `BREAKING CHANGE:` suffit. Mettre les deux permet d'expliquer quoi faire dans le journal des versions.
-`BREAKING CHANGE:` s'écrit en majuscules.
-
-Dans le terminal, entourez le message de **guillemets simples** : entre guillemets doubles, le shell peut interpréter le `!`.
-Si le message contient une apostrophe, lancez `git commit` sans `-m` et écrivez-le dans l'éditeur.
-
 ## Bien écrire le message
 
-- Type en minuscules, sans accent, collé aux deux-points, puis une espace : `fix: ...`, pas `fix : ...`.
-- Le domaine est facultatif. Le `!` se place après lui : `feat(recettes)!: ...`, pas `feat!(recettes): ...`.
-- Description en français, au présent, sans majuscule au début ni point final, en 72 caractères environ.
+- Type en minuscules, collé aux deux-points, puis une espace : `fix: ...`, pas `fix : ...`.
+- Le domaine est facultatif : un mot en minuscules, sans espace ni accent, par exemple `recettes`, `chauffeurs`, `incidents`, `acces`. Le `!` se place après lui : `feat(recettes)!: ...`, pas `feat!(recettes): ...`.
+- Description en français, au présent, sans majuscule au début (sauf un nom propre) ni point final. Première ligne : 72 caractères au maximum.
 - Un commit, un sujet. Si vous avez besoin de « et », faites deux commits.
 - Décrivez l'effet pour l'utilisateur dans `feat:` et `fix:` : ce texte est publié dans `CHANGELOG.md`.
 - Ne mettez jamais de mot de passe, de clé ni de donnée personnelle dans un message.
@@ -73,7 +147,7 @@ Si le message contient une apostrophe, lancez `git commit` sans `-m` et écrivez
 
 ## Pull requests
 
-- **Titre** : même format qu'un commit. Choisissez le type du changement le plus important de la pull request.
+- **Titre** : même format qu'un commit. Son type a le même effet sur la version que le commit le plus important, avec le `!` si un commit en a un.
 - **Fusion** : préférez **Squash and merge**. Avant de confirmer, relisez le titre proposé par GitHub, car c'est lui qui compte.
   S'il n'y a qu'un commit, GitHub propose le message de ce commit et non le titre de la pull request.
   Les lignes `* feat: ...` listées dessous ne sont pas lues : un `!` présent seulement dans cette liste est ignoré.
