@@ -54,6 +54,13 @@ npm install
 npm run dev
 ```
 
+Ouvrez l'adresse affichée, en général `http://localhost:5173`. Pas de mot de passe : la liste **Se mettre à la place de**, en haut, change d'utilisateur.
+
+Une page de connexion s'affiche à la place ? Supabase est configuré. Dans `public/config.js`, `SUPABASE_URL` et `SUPABASE_ANON_KEY` doivent
+rester en commentaire ; si un fichier `.env` existe, renommez-le.
+
+**Vous découvrez le projet ?** Le [guide du développeur](GUIDE-DEVELOPPEUR.md) explique tout, de l'installation à la première pull request.
+
 ## Déployer
 
 | Environnement | Guide |
