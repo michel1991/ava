@@ -15,6 +15,9 @@ Deux moyens qui se complètent :
    est à l'écran. Le délai se règle avec `TASKS_REFRESH_MINUTES` ; `0` coupe cette répétition.
 2. **Des notifications sur le téléphone**, pour ceux qui les acceptent, seulement quand il y a une action à faire ou un résultat attendu.
 
+Si l'application est ouverte, l'arrivée d'une notification met aussi la page et la pastille à jour tout de suite, sans Realtime. La répétition toutes les
+5 minutes reste utile à ceux qui n'ont pas activé les notifications.
+
 ## Solutions écartées
 
 | Solution | Pourquoi non |
@@ -41,4 +44,4 @@ Trois IA ont été consultées, sans connaître le choix envisagé. Elles ne son
 
 ## Où dans le code
 
-`src/modules/tasks/` (PR 11), `src/modules/notifications/` (PR 12)
+`src/modules/tasks/` (PR 11), `src/modules/notifications/` et `public/sw.js` (PR 12)

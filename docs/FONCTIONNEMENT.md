@@ -137,6 +137,7 @@ Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 | Incident résolu | La personne qui l'a déclaré |
 
 - La liste se met à jour à l'ouverture, au retour sur l'application, et toutes les 5 minutes à l'écran (`TASKS_REFRESH_MINUTES`).
+  Si les notifications sont activées sur l'appareil, l'arrivée d'une notification la met aussi à jour tout de suite.
 - Une tâche disparaît quand l'action est faite. Les simples informations partent avec « vu », ou après 7 jours. « Vu » est gardé sur l'appareil seulement.
 - Si rien n'a pu être chargé, le menu affiche « ! » : l'absence de chiffre voudrait dire « rien à faire ».
 
@@ -152,9 +153,11 @@ Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
 4. Un échec passager est relancé 4 fois au maximum. Ensuite, il apparaît dans **Admin > Erreurs**.
 
 Quatre événements préviennent : recette à réceptionner, écart de montant, incident déclaré, incident résolu. Une notification peut se perdre : « À faire »
-reste la référence. Installation et dépannage : `deploy/NOTIFICATIONS.md`, dans la PR 12.
+reste la référence.
 
-Code : `src/modules/notifications/`
+**Se déconnecter désinscrit l'appareil.** Sur un téléphone partagé, chacun réactive donc les siennes.
+
+Installation, dépannage, rôle de chaque fichier et ajout d'un événement : `deploy/NOTIFICATIONS.md`, dans la PR 12.
 
 ## Erreurs
 
@@ -176,10 +179,8 @@ Code : `src/modules/backend/index.js` et `demoBackend.js`, `src/lib/store.js`
 
 ## Réseau faible et installation
 
-> Le message sans réseau est apporté par la [PR 14](https://github.com/michel1991/ava/pull/14). Dans les versions sans elle, la page reste blanche.
-
 - L'application s'installe sur l'écran d'accueil : [mode d'emploi](../README.md#installer-sur-les-téléphones).
-- **Sans réseau, ou si `config.js` ne répond pas**, un message et un bouton **Réessayer** s'affichent. L'application ne démarre pas : sans sa
+- **Sans réseau, ou si `config.js` ne répond pas**, un message et un bouton **Réessayer** s'affichent (depuis la version 2.1.2). L'application ne démarre pas : sans sa
   configuration, elle passerait en mode démo, et une saisie serait perdue.
 - Seule la page d'accueil est gardée par l'application. Les autres fichiers et le modèle d'IA le sont par le cache normal du navigateur.
 - Les données ne sont jamais gardées : sans réseau, on ne peut ni les lire ni les enregistrer.
