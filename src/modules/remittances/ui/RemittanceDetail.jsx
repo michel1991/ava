@@ -8,6 +8,7 @@ import { useAction, useLoad } from '../../shared/ui/hooks.js'
 import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { CONSENT, STATUS } from '../domain/remittance.js'
+import ReceiveCheck from './ReceiveCheck.jsx'
 import { STATUS_LABELS, StatusPill } from './StatusPill.jsx'
 
 export default function RemittanceDetail({ id }) {
@@ -111,17 +112,22 @@ function Receive({ remittance: r, onDone }) {
   const [amount, setAmount] = useState('')
   const [comment, setComment] = useState('')
   const [photo, setPhoto] = useState(null)
-  const { busy, error, run } = useAction()
+  const [checking, setChecking] = useState(false)
+  const { busy, error, run, setError } = useAction()
   const different = amount !== '' && Number(amount) !== r.declaredAmount
-  const submit = (e) => {
+  const check = (e) => {
     e.preventDefault()
+    setError('')
+    setChecking(true)
+  }
+  const confirm = () =>
     run(async () => {
       await backend.remittances.receive({ id: r.id, receivedAmount: Number(amount), comment, photo })
       await onDone()
+      setChecking(false) // received, but the screen could not reload: show its message
     })
-  }
   return (
-    <form className="card grid content-start gap-4" onSubmit={submit}>
+    <form className="card grid content-start gap-4" onSubmit={check}>
       <h2 className="text-xl font-bold">Réceptionner</h2>
       <label className="label">Montant compté (FCFA)
         <input className="field figure !text-3xl" inputMode="numeric" autoComplete="off" required
@@ -132,10 +138,11 @@ function Receive({ remittance: r, onDone }) {
       <label className="label">Commentaire {different ? '(obligatoire)' : '(facultatif)'}
         <textarea className="field py-2" rows="3" maxLength={1000} required={different} value={comment} onChange={(e) => setComment(e.target.value)} />
       </label>
-      <ErrorText>{error}</ErrorText>
-      <button className="btn btn-main text-lg" disabled={busy || !photo || !Number(amount) || (different && !comment.trim())}>
-        {busy ? 'Envoi en cours…' : 'Confirmer la réception'}
+      <ErrorText>{!checking && error}</ErrorText>
+      <button className="btn btn-main text-lg" disabled={!photo || !Number(amount) || (different && !comment.trim())}>
+        Vérifier la réception
       </button>
+      {checking && <ReceiveCheck remittance={r} amount={Number(amount)} busy={busy} error={error} onEdit={() => setChecking(false)} onConfirm={confirm} />}
     </form>
   )
 }
