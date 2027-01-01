@@ -135,7 +135,9 @@ Aucun autre type n'est accepté.
 - Décrivez l'effet pour l'utilisateur dans `feat:` et `fix:` : ce texte est publié dans `CHANGELOG.md`.
 - Ne mettez jamais de mot de passe, de clé ni de donnée personnelle dans un message.
 
-**Une faute ne produit aucune erreur visible.** Ces messages sont acceptés par Git, mais ne créent pas de version :
+Passez par une pull request : un commit envoyé directement sur `main` n'est pas contrôlé.
+
+**Git accepte les messages suivants, mais ils ne créent pas de version.** Le contrôle des pull requests les refuse :
 
 | Écrit | Correct |
 |---|---|
@@ -153,6 +155,22 @@ Aucun autre type n'est accepté.
   Les lignes `* feat: ...` listées dessous ne sont pas lues : un `!` présent seulement dans cette liste est ignoré.
   Avec les autres modes de fusion, chaque commit compte séparément.
 - **Branche** : `type/sujet-court`, par exemple `fix/total-recettes`. Ce nom ne change pas la version.
+
+### Le contrôle automatique
+
+Le contrôle **Messages de commit** lit le titre et chaque commit de la pull request. Il échoue si le format, le type, la longueur,
+le point final, le couple `!` et `BREAKING CHANGE:`, ou l'effet du titre sur la version n'est pas correct. Le détail est dans son journal.
+Il ne juge pas le sens : c'est à la relecture de vérifier qu'un `fix:` est bien une correction.
+
+Pour vérifier avant d'envoyer :
+
+```bash
+git fetch origin
+PR_TITLE='feat: ajoute un filtre par chauffeur' node scripts/check-commits.mjs origin/main HEAD
+```
+
+Pour corriger le dernier commit de votre branche : `git commit --amend`, puis `git push --force-with-lease`. Pour un commit plus ancien :
+`git rebase -i origin/main`, puis `reword`. Ne faites jamais cela sur `main`.
 
 ### Corriger un message déjà fusionné
 
