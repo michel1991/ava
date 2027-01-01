@@ -25,4 +25,6 @@ createRoot(document.getElementById('root')).render(
 // Appli installable (PWA) : le service worker n'est actif qu'en production.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}))
+  // Notification touchée alors que l'appli est déjà ouverte.
+  navigator.serviceWorker.addEventListener('message', (e) => e.data?.open && (location.hash = e.data.open))
 }

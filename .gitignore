@@ -39,6 +39,9 @@ __pycache__/
 supabase/.temp/
 supabase/.branches/
 
+# Clés des notifications
+vapid.env
+
 # Journaux
 *.log
 

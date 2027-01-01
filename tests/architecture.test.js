@@ -11,7 +11,7 @@ it.each([
   ['domain', /\/(domain|shared)\//],
   ['application', /\/(domain|application|shared)\//],
 ])('%s depends on nothing outside', (layer, allowed) => {
-  const checked = ['remittances', 'access', 'tasks'].map((m) => `src/modules/${m}/${layer}`).filter(existsSync).flatMap(files)
+  const checked = ['remittances', 'access', 'tasks', 'notifications'].map((m) => `src/modules/${m}/${layer}`).filter(existsSync).flatMap(files)
   expect(checked.length).toBeGreaterThan(0)
   for (const f of checked) {
     for (const i of imports(f)) {

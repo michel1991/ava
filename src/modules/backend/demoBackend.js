@@ -258,6 +258,8 @@ export function demoBackend() {
       },
       photoUrls: fileUrls,
     },
+    // No server, so no key: the demo does not offer the notifications.
+    push: { key: async () => ({ publicKey: null }), subscribe: async () => {}, unsubscribe: async () => {} },
     errors: {
       list: async () => (await need('error.read'), (await all('errors')).sort(newest('createdAt')).slice(0, 200)),
       async resolve(ids) {

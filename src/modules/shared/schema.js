@@ -37,6 +37,8 @@ export const TABLES = {
   errorLogs: table('error_logs', [
     ...COMMON, 'source', 'code', 'message', 'stack', 'route', 'context', 'appVersion', 'userAgent', 'requestId', 'userId', 'resolvedAt',
   ]),
+  pushSubscriptions: table('push_subscriptions', ['endpoint', 'userId', 'p256dh', 'auth', 'createdAt']),
+  pushDeliveries: table('push_deliveries', [...COMMON, 'endpoint', 'kind', 'subjectId', 'status', 'attempts', 'nextAttemptAt']),
 }
 
 /** Folders of the private files (Supabase Storage), by the table whose files they hold. */

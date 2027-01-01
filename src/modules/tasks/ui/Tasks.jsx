@@ -1,4 +1,5 @@
 import { fmtDate } from '../../../lib/image.js'
+import NotificationCard from '../../notifications/ui/NotificationCard.jsx'
 import { isOverdue } from '../../remittances/domain/remittance.js'
 import { Async, day, Empty, fcfa, Page } from '../../shared/ui/components.jsx'
 import { INCIDENT_KINDS } from '../../shared/ui/messages.js'
@@ -23,6 +24,7 @@ export default function Tasks() {
   const state = useTasks()
   return (
     <Page title="À faire">
+      <NotificationCard />
       <Async state={state}>
         {(tasks) => (
           <>

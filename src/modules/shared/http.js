@@ -11,12 +11,13 @@ const MAX_BODY = 12 * 1024 * 1024
  * Driving adapter: HTTP to use cases. Knows nothing about Supabase or Deno, so it is tested as is.
  * @param {{
  *   routes: Record<string, (actorId: string, command: object) => Promise<object>>,
+ *   internal?: Record<string, (command: any) => Promise<object>>,
  *   authenticate: (request: Request) => Promise<{ id: string, email?: string }|null>,
  *   report: (entry: object) => Promise<void>,
  *   version?: string,
- * }} deps
+ * }} deps `internal`: routes called by the database, not by a person. Each one checks its own token.
  */
-export const createHttpHandler = ({ routes, authenticate, report, version = '' }) => async (request) => {
+export const createHttpHandler = ({ routes, internal = {}, authenticate, report, version = '' }) => async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   const requestId = (request.headers.get('x-request-id') || crypto.randomUUID()).slice(0, 60)
   const reply = (status, body) =>
@@ -26,6 +27,7 @@ export const createHttpHandler = ({ routes, authenticate, report, version = '' }
 
   let user = null
   try {
+    if (request.method === 'POST' && Object.hasOwn(internal, route)) return reply(200, { data: await internal[route](await readCommand(request)) })
     if (request.method !== 'POST' || !Object.hasOwn(routes, route)) throw new AppError('NOT_FOUND', `No route ${request.method} ${route}`)
     user = await authenticate(request)
     if (!user) throw new AppError('UNAUTHENTICATED')

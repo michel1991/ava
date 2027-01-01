@@ -47,3 +47,11 @@ it('refuses unknown routes, missing tokens and unreadable bodies', async () => {
   expect((await post('{}', 'x/y', {})).status).toBe(401)
   expect((await post('not json')).status).toBe(422)
 })
+it('an internal route works without an account: it checks its own token', async () => {
+  const handle = createHttpHandler({
+    routes: {}, internal: { 'x/job': async ({ token }) => (token === 't' ? { done: 1 } : fail('FORBIDDEN')) }, authenticate: async () => null, report: async () => {},
+  })
+  const call = (body) => handle(new Request('http://h/api/x/job', { method: 'POST', body }))
+  expect((await call('{"token":"t"}')).status).toBe(200)
+  expect((await call('{}')).status).toBe(403)
+})

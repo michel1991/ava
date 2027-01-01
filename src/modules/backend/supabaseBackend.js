@@ -132,6 +132,12 @@ export function supabaseBackend(sb) {
       photoUrls: signedUrls(BUCKETS.incidents),
     },
 
+    push: {
+      key: () => call('push/key', {}),
+      subscribe: (subscription) => call('push/subscribe', subscription),
+      unsubscribe: (subscription) => call('push/unsubscribe', subscription),
+    },
+
     errors: {
       list: () => tables.errorLogs.list({ newestBy: 'createdAt', limit: 200 }),
       resolve: (ids) => tables.errorLogs.update({ id: ids }, { resolvedAt: new Date().toISOString() }),

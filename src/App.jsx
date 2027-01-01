@@ -6,6 +6,7 @@ import { backend } from './modules/backend/index.js'
 import { SessionContext, useCan, useSession } from './modules/access/ui/session.jsx'
 import { canHaveTasks } from './modules/tasks/domain/tasks.js'
 import { TasksBadge, TasksProvider } from './modules/tasks/ui/TasksProvider.jsx'
+import { turnOff } from './modules/notifications/ui/device.js'
 import { ErrorBoundary, Loading } from './modules/shared/ui/components.jsx'
 import { messageFor } from './modules/shared/ui/messages.js'
 import { VERSION } from './version.js'
@@ -35,6 +36,9 @@ export default function App() {
     addEventListener('hashchange', onHash)
     return () => (off(), removeEventListener('hashchange', onHash))
   }, [])
+
+  // Session expirée : ce téléphone ne reçoit plus les notifications de la personne déconnectée.
+  useEffect(() => void (user === null && turnOff().catch(reportError)), [user])
 
   if (user === undefined) return null
   if (!user) return <Login />
@@ -141,7 +145,7 @@ function Shell({ user, route, ready, children }) {
           )}
           <span className="hidden max-w-40 truncate text-sm xl:inline">{DEMO && !me ? 'Mode démo' : me?.name || user.email}</span>
           {!DEMO && (
-            <button className="btn min-h-11 px-3 text-sm" onClick={() => store.signOut()}>
+            <button className="btn min-h-11 px-3 text-sm" onClick={() => turnOff().catch(reportError).finally(() => store.signOut())}>
               Déconnexion
             </button>
           )}

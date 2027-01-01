@@ -1,0 +1,84 @@
+# Notifications sur téléphone
+
+Quatre événements préviennent les personnes concernées, même application fermée : recette à réceptionner, écart de montant, incident déclaré, incident
+résolu. Les destinataires sont ceux de la page « À faire » (`src/modules/tasks/domain/tasks.js`).
+
+**Tant que les étapes ci-dessous ne sont pas faites, rien ne change** : l'encart « Activer les notifications » ne s'affiche pas.
+
+## Comment ça marche
+
+1. Une recette ou un incident est enregistré. Dans la même opération, la base ajoute une ligne par appareil inscrit dans `push_deliveries`.
+   Si cet ajout échoue, la recette ou l'incident est quand même enregistré, et l'erreur apparaît dans **Admin > Erreurs**.
+2. La base appelle la fonction serveur, qui garde les personnes concernées et envoie le message à Google, Apple, Mozilla ou Microsoft.
+3. Une panne passagère (réseau, service saturé) est retentée après 1, 5, 30 puis 120 minutes environ. Après 5 essais, ou si l'envoi est refusé,
+   on s'arrête et l'échec apparaît dans **Admin > Erreurs**. Si l'action a été faite entre-temps, rien n'est envoyé.
+4. Un appareil désinscrit est oublié au premier refus. Se déconnecter désinscrit l'appareil : sur un téléphone partagé, chacun réactive les siennes.
+
+Le texte ne contient ni montant, ni nom, ni plaque : il peut s'afficher sur un écran verrouillé.
+
+## Fabriquer les clés, une seule fois
+
+Ces deux clés prouvent à Google et Apple que les messages viennent de vous. À la racine du projet, avec **votre** adresse e-mail :
+
+```bash
+node -e '
+const { x, y, d } = require("crypto").generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" })
+const publicKey = Buffer.concat([Buffer.from([4]), Buffer.from(x, "base64url"), Buffer.from(y, "base64url")]).toString("base64url")
+require("fs").writeFileSync("vapid.env", `VAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${d}\nVAPID_SUBJECT=mailto:${process.argv[1]}\n`, { flag: "wx", mode: 0o600 })
+' vous@exemple.com
+```
+
+Le fichier `vapid.env` est ignoré par Git. Gardez-en une copie en lieu sûr et ne mettez jamais la clé privée dans `config.js`.
+**Ne changez plus ces clés** : chaque personne devrait désactiver puis réactiver ses notifications.
+
+## Site en ligne (Supabase et Cloudflare)
+
+Dans cet ordre :
+
+1. **La base.** Supabase > SQL Editor : exécutez `supabase/updates/2027-01-01-notifications.sql`.
+2. **La fonction et le site.** Fusionnez la pull request de version, comme d'habitude. À ce stade, rien n'est encore visible.
+3. **Les clés :**
+   ```bash
+   npx supabase login
+   npx supabase secrets set --env-file vapid.env --project-ref <reference-du-projet>
+   ```
+   Sans terminal : **Edge Functions > Secrets**, une ligne par valeur.
+4. **Le déclenchement.** SQL Editor : collez `supabase/push-schedule.sql`, remplacez `<reference>` par celle du projet, puis exécutez.
+5. **L'essai**, avec 2 ou 3 personnes, dont un Android et un iPhone : page **À faire > Activer les notifications**, puis une autre personne déclare un incident.
+
+## Cluster Kubernetes
+
+Les téléphones refusent les notifications si le certificat du site n'est pas reconnu. C'est le cas du certificat fabriqué par le guide : l'application
+marche, sans notifications. Il faut d'abord un nom de domaine et un certificat reconnu (Let's Encrypt, par exemple), et que le cluster accède à Internet.
+
+Si c'est votre cas, après une [mise en ligne normale](EXPLOITATION-KUBERNETES.md#1-compiler-lancer-vérifier) (`migrate` exécute le script de la base) :
+
+```bash
+kubectl -n vehicle-control create secret generic push --from-env-file=vapid.env
+kubectl -n vehicle-control rollout restart deployment/functions
+sed "s#'https://<reference>.supabase.co/functions/v1/api/push/dispatch'#'http://functions:9000/api/push/dispatch'#" supabase/push-schedule.sql |
+  kubectl -n vehicle-control exec -i db-0 -c postgres -- psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1
+```
+
+## Si une notification n'arrive pas
+
+| Constat | Cause probable |
+|---|---|
+| Pas d'encart dans « À faire » | Clés absentes de la fonction, ou ancienne version du site |
+| « Ajoutez d'abord l'application à l'écran d'accueil » | iPhone ou iPad : obligatoire pour Apple, à partir d'iOS 16.4 |
+| « Cet appareil ne peut pas recevoir » | Adresse en `http://`, certificat non reconnu, ou navigation privée |
+| Activées, mais rien n'arrive | Économie de batterie du téléphone, ou étape 4 oubliée. Voyez la requête ci-dessous |
+| `PUSH_FAILED` dans **Admin > Erreurs** | Le message donne la réponse de Google ou d'Apple. `401` ou `403` : mauvaises clés |
+
+```sql
+select kind, status, attempts, next_attempt_at, created_at from public.push_deliveries order by id desc limit 20;
+select status_code, error_msg, created from net._http_response order by id desc limit 5;
+```
+
+`SENT` : accepté par Google ou Apple, sans garantie d'affichage. `SKIPPED` : personne non concernée, ou action déjà faite. `PENDING` avec 0 essai : la fonction
+n'est pas appelée (étape 4).
+
+## Tout arrêter
+
+Exécutez les deux lignes de commentaire à la fin de `supabase/push-schedule.sql`, puis retirez les clés : `npx supabase secrets unset VAPID_PRIVATE_KEY --project-ref <reference>`, ou
+`kubectl -n vehicle-control delete secret push` puis `rollout restart deployment/functions`. L'application continue normalement.

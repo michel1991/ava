@@ -26,6 +26,9 @@ Par défaut l'administrateur consulte, mais n'envoie pas et ne réceptionne pas.
 incident à traiter. Le menu affiche leur nombre, mis à jour chaque minute. Le contenu suit les droits du compte :
 la règle est dans `src/modules/tasks/domain/tasks.js`.
 
+**Notifications sur téléphone.** Facultatives : elles préviennent les mêmes personnes, même application fermée.
+Mise en place : [deploy/NOTIFICATIONS.md](deploy/NOTIFICATIONS.md).
+
 **Erreurs de code.** Toute erreur imprévue, sur un téléphone ou sur le serveur, arrive dans **Admin > Erreurs** avec le fichier et
 la ligne d'origine, la page, le compte et la version. Sans réseau, elle est gardée puis envoyée au retour de la connexion.
 
@@ -116,6 +119,7 @@ src/modules/
     ui/                     écrans
   access/                   rôles, droits, comptes
   tasks/                    page « À faire » : qui doit agir sur quoi
+  notifications/            notifications sur téléphone : textes, relances, envoi
   drivers/  incidents/  monitoring/   chauffeurs, incidents, journal des erreurs
   backend/                  choix de l'adaptateur : Supabase, ou mode démo dans le navigateur
   shared/                   noms de la base, requêtes, erreurs, HTTP, composants communs

@@ -50,6 +50,13 @@ spec:
             - { name: SUPABASE_URL, value: "http://web" }
             - name: SUPABASE_SERVICE_ROLE_KEY
               valueFrom: { secretKeyRef: { name: supabase, key: SERVICE_ROLE_KEY } }
+            # Phone notifications: off until the "push" Secret exists (deploy/NOTIFICATIONS.md).
+            - name: VAPID_PUBLIC_KEY
+              valueFrom: { secretKeyRef: { name: push, key: VAPID_PUBLIC_KEY, optional: true } }
+            - name: VAPID_PRIVATE_KEY
+              valueFrom: { secretKeyRef: { name: push, key: VAPID_PRIVATE_KEY, optional: true } }
+            - name: VAPID_SUBJECT
+              valueFrom: { secretKeyRef: { name: push, key: VAPID_SUBJECT, optional: true } }
           # A slow machine can take minutes to start: only the startup probe waits, the others begin after it.
           startupProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 240 }
           readinessProbe: { httpGet: { path: /api/health, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
