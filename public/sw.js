@@ -1,8 +1,9 @@
-// Service worker minimal : l'appli s'ouvre même avec un réseau faible.
-// Pages : réseau d'abord, cache en secours. Fichiers statiques et modèle IA : cache d'abord.
-const CACHE = 'controle-v2'
+// Service worker minimal : sans réseau, la page s'ouvre quand même et affiche le message prévu dans index.html.
+// Tout le reste est gardé par le cache normal du navigateur, réglé par les en-têtes du serveur.
+const CACHE = 'controle-v3'
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])))
+  // './' et non './index.html' : Cloudflare redirige ce dernier, et le navigateur refuse une page redirigée.
+  e.waitUntil(caches.open(CACHE).then((c) => c.add(new Request('./', { cache: 'reload' }))))
   self.skipWaiting()
 })
 self.addEventListener('activate', (e) => {
@@ -30,23 +31,5 @@ self.addEventListener('notificationclick', (e) => {
   )
 })
 self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url)
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return // Supabase, CDN : pas de cache ici
-  if (url.pathname.endsWith('/config.js')) return // configuration : toujours la version du serveur
-  // Sur Kubernetes, Supabase répond à la même adresse que le site : ne jamais garder ses réponses.
-  if (/^\/(auth|rest|storage|functions)\//.test(url.pathname)) return
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(() => caches.match('./index.html')))
-    return
-  }
-  e.respondWith(
-    caches.match(e.request).then(
-      (hit) =>
-        hit ||
-        fetch(e.request).then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, res.clone()))
-          return res
-        })
-    )
-  )
+  if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).catch(() => caches.match('./')))
 })

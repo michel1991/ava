@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.2](https://github.com/michel1991/ava/compare/v2.1.1...v2.1.2) (2027-01-01)
+
+
+### Corrections
+
+* affiche un message au lieu d'une page blanche sans réseau ([#14](https://github.com/michel1991/ava/issues/14)) ([fae9d74](https://github.com/michel1991/ava/commit/fae9d742733789c2f08ec1fdcb1f5e1ef6be928a))
+
 ## [2.1.1](https://github.com/michel1991/ava/compare/v2.1.0...v2.1.1) (2027-01-01)
 
 

@@ -5,7 +5,6 @@ import { installErrorReporter } from './lib/errorReporter.js'
 import { ErrorBoundary } from './modules/shared/ui/components.jsx'
 import './index.css'
 
-installErrorReporter()
 // Une page ouverte avant une mise en ligne demande des fichiers qui n'existent plus : on recharge, une seule fois.
 addEventListener('vite:preloadError', (e) => {
   if (sessionStorage.getItem('reloaded-for-update')) return
@@ -14,13 +13,17 @@ addEventListener('vite:preloadError', (e) => {
   location.reload()
 })
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>
-)
+// Sans config.js, l'appli s'ouvrirait en mode démo et une saisie serait perdue : index.html affiche un message à la place.
+if (globalThis.APP_CONFIG) {
+  installErrorReporter()
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>
+  )
+}
 
 // Appli installable (PWA) : le service worker n'est actif qu'en production.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
