@@ -2,8 +2,43 @@ import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
 import { reportError } from '../lib/errorReporter.js'
 import { fmtDate, fmtNum } from '../lib/image.js'
+import { cleanVehicle } from '../lib/vehicle.js'
 import { useCan } from '../modules/access/ui/session.jsx'
 import { CarDiagram, StatusBadge } from './ui.jsx'
+import VehicleFields from './VehicleFields.jsx'
+
+function EditVehicle({ vehicle, onSaved, onCancel }) {
+  const [form, setForm] = useState({ plate: vehicle.plate, model: vehicle.model ?? '', color: vehicle.color ?? '' })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  async function save(e) {
+    e.preventDefault()
+    const changes = cleanVehicle(form)
+    if (!changes) return
+    setBusy(true)
+    setErr('')
+    try {
+      onSaved(await store.updateVehicle(vehicle.id, changes))
+    } catch (e) {
+      reportError(e)
+      setErr('Modification impossible. Vérifiez la connexion et réessayez : votre saisie est conservée.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="card grid gap-3">
+      <h2 className="text-xl font-bold">Modifier le véhicule</h2>
+      <VehicleFields form={form} setForm={setForm} />
+      {err && <p role="alert" className="font-semibold text-alert">{err}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button className="btn btn-main" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+        <button type="button" className="btn" disabled={busy} onClick={onCancel}>Annuler</button>
+      </div>
+    </form>
+  )
+}
 
 export default function VehicleView({ id }) {
   const can = useCan()
@@ -11,6 +46,7 @@ export default function VehicleView({ id }) {
   const [list, setList] = useState([])
   const [err, setErr] = useState('')
   const [sure, setSure] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   useEffect(() => {
     Promise.all([store.listVehicles(), store.listInspections(id)])
@@ -44,7 +80,10 @@ export default function VehicleView({ id }) {
           <div className="flex flex-wrap items-center gap-3">
             <span className="plate text-2xl">{v.plate}</span>
             <h1 className="text-4xl font-bold leading-none" style={{ fontFamily: 'Barlow Condensed' }}>{v.model || 'Véhicule'}</h1>
+            {v.color && <span className="text-neutral-500">{v.color}</span>}
+            {can('vehicle.manage') && !editing && <button className="btn" onClick={() => setEditing(true)}>Modifier</button>}
           </div>
+          {editing && <EditVehicle vehicle={v} onSaved={(row) => (setV(row), setEditing(false))} onCancel={() => setEditing(false)} />}
           <StatusBadge inspection={last} />
           <div className="grid grid-cols-3 gap-3">
             {[

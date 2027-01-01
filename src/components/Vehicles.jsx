@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
 import { reportError } from '../lib/errorReporter.js'
 import { fmtDate } from '../lib/image.js'
+import { cleanVehicle } from '../lib/vehicle.js'
 import { useCan } from '../modules/access/ui/session.jsx'
 import { StatusBadge } from './ui.jsx'
+import VehicleFields from './VehicleFields.jsx'
 
 export default function Vehicles() {
   const can = useCan()
@@ -20,10 +22,10 @@ export default function Vehicles() {
 
   async function add(e) {
     e.preventDefault()
-    const plate = form.plate.trim().toUpperCase()
-    if (!plate) return
+    const vehicle = cleanVehicle(form)
+    if (!vehicle) return
     try {
-      await store.addVehicle({ plate, model: form.model.trim(), color: form.color.trim() })
+      await store.addVehicle(vehicle)
       setForm({ plate: '', model: '', color: '' })
       load()
     } catch (e) {
@@ -66,16 +68,7 @@ export default function Vehicles() {
 
       {can('vehicle.manage') && <form onSubmit={add} className="card grid gap-3 sm:grid-cols-4 sm:items-end">
         <h2 className="text-xl font-bold sm:col-span-4">Ajouter un véhicule</h2>
-        {[
-          ['plate', 'Immatriculation', 'LT 123 AB'],
-          ['model', 'Modèle', 'Toyota Corolla'],
-          ['color', 'Couleur', 'Jaune'],
-        ].map(([k, l, ph]) => (
-          <label key={k} className="grid gap-1 text-sm font-semibold">
-            {l}
-            <input className="field" placeholder={ph} required={k === 'plate'} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
-          </label>
-        ))}
+        <VehicleFields form={form} setForm={setForm} />
         <button className="btn btn-main">Ajouter</button>
       </form>}
     </div>
