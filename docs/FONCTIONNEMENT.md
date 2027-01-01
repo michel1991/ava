@@ -1,0 +1,202 @@
+# Comment fonctionne chaque fonctionnalité
+
+Ce guide s'adresse à toute personne qui utilise, gère ou modifie l'application. Chaque partie dit ce qui se passe, dans l'ordre, puis où regarder
+dans le code. La raison des choix est dans les [décisions d'architecture](decisions/README.md).
+
+| Fonctionnalité | Décisions liées |
+|---|---|
+| [Vue d'ensemble](#vue-densemble) | [0001](decisions/0001-application-web-et-supabase.md), [0003](decisions/0003-architecture-hexagonale.md) |
+| [Véhicules et contrôles](#véhicules-et-contrôles) | [0002](decisions/0002-ia-dans-le-navigateur.md) |
+| [Recettes](#recettes) | [0004](decisions/0004-fonction-serveur-pour-l-argent.md), [0006](decisions/0006-recette-signee-a-deux-personnes.md) |
+| [Comptes, rôles et droits](#comptes-rôles-et-droits) | [0005](decisions/0005-droits-regles-par-l-administrateur.md) |
+| [Chauffeurs](#chauffeurs) | |
+| [Incidents](#incidents) | |
+| [Page « À faire »](#page--à-faire-) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md) |
+| [Notifications](#notifications) (prévues, pas disponibles) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md), [0013](decisions/0013-relance-des-notifications.md) |
+| [Journal](#journal) | [0014](decisions/0014-journal-ecrit-par-la-base.md) |
+| [Erreurs](#erreurs) | [0007](decisions/0007-journal-des-erreurs.md) |
+| [Mode démo](#mode-démo) | [0001](decisions/0001-application-web-et-supabase.md) |
+| [Réseau faible et installation](#réseau-faible-et-installation) | [0001](decisions/0001-application-web-et-supabase.md) |
+| [Mise en ligne et retour arrière](#mise-en-ligne-et-retour-arrière) | [0008](decisions/0008-kubernetes-en-yaml.md), [0009](decisions/0009-site-sur-cloudflare-workers.md), [0010](decisions/0010-versions-automatiques.md) |
+
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+  T[Téléphone ou ordinateur<br>écrans et IA] -->|lit, et écrit le simple| B[(Base Supabase<br>vérifie les droits)]
+  T -->|photos| P[Photos privées]
+  T -->|argent et comptes| F[Fonction serveur api<br>applique les règles]
+  F --> B
+  F --> P
+```
+
+- **Le téléphone** affiche les écrans et exécute l'IA.
+- **La base** vérifie les droits du compte à chaque lecture et à chaque écriture.
+- **La fonction serveur** traite ce qui est sensible : les recettes, la création de comptes et les mots de passe.
+- **Les photos** sont privées. L'application demande pour chacune une adresse temporaire, valable une heure.
+
+L'organisation des dossiers est dans le [README](../README.md#organisation-du-code).
+
+## Véhicules et contrôles
+
+1. On choisit un véhicule, puis **on photographie six zones** : avant, côté droit, arrière, côté gauche, intérieur et compteur.
+2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit.
+3. La photo est réduite, puis l'IA cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
+4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
+5. La personne vérifie, puis enregistre. La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
+
+Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans modèle d'IA, tout marche, et la comparaison se fait à l'œil.
+**Supprimer un véhicule supprime aussi ses contrôles et leurs photos.**
+
+Code : `src/components/NewInspection.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
+
+## Recettes
+
+```mermaid
+stateDiagram-v2
+  state "Envoyée" as S
+  state "Réceptionnée" as R
+  state "Annulée" as C
+  [*] --> S: le chauffeur signe
+  S --> R: le trésorier compte
+  S --> C: annulation avec motif
+  R --> [*]
+  C --> [*]
+```
+
+1. **Envoyer.** Le superviseur choisit le chauffeur et la journée, saisit le montant et photographie l'argent. Le chauffeur coche « Lu et approuvé » et
+   signe sur ce même téléphone. Rien n'est enregistré avant la signature.
+2. **Réceptionner.** Le trésorier compte, photographie et confirme. Si le montant est différent, un commentaire est obligatoire.
+3. **Annuler.** Possible seulement tant que la recette est « envoyée », avec un motif.
+
+Les règles à connaître :
+
+| Règle | Détail |
+|---|---|
+| Deux personnes | Celle qui envoie ne peut jamais réceptionner la même recette |
+| Ses propres chauffeurs | Un chauffeur lié à un superviseur n'est encaissé que par lui |
+| Date | 7 jours en arrière au maximum |
+| Retard | Après 24 h sans réception, la recette est affichée en retard |
+| Définitif | Une recette réceptionnée ou annulée ne change plus |
+| Journal | La base note chaque changement : qui, quand, quoi |
+
+**Si le réseau coupe pendant l'envoi**, on peut renvoyer : la recette n'est pas enregistrée deux fois. Si le montant, la date ou le chauffeur ont été
+corrigés entre-temps, l'application prévient que la première version est déjà enregistrée.
+
+Code : `src/modules/remittances/` ; les règles sont dans `domain/remittance.js`
+
+## Comptes, rôles et droits
+
+- Chaque compte a **un rôle**, et chaque rôle a une liste d'actions permises. Un compte désactivé perd tous ses droits.
+- L'administrateur coche ces actions dans **Admin > Rôles et droits**, et peut créer d'autres rôles.
+- Cocher une action coche aussi celles dont elle a besoin. Par exemple, « réceptionner » demande « voir toutes les recettes ».
+- L'administrateur crée les comptes et change les mots de passe. Cela passe par la fonction serveur.
+- La base refuse de retirer le dernier administrateur.
+
+| Rôle de départ | Ce qu'il peut faire |
+|---|---|
+| Administrateur | Tout, sauf envoyer et réceptionner une recette |
+| Superviseur | Véhicules, contrôles, ses chauffeurs, envoi des recettes, incidents |
+| Trésorier | Voir et réceptionner les recettes |
+| Chauffeur | Voir les véhicules et ses recettes, déclarer un incident |
+
+Ce tableau est le réglage **à l'installation**. Ensuite, seul compte ce qui est coché dans l'application.
+
+Code : `src/modules/access/`, `supabase/remittances.sql`
+
+## Chauffeurs
+
+Une fiche contient le nom, le téléphone et le superviseur. Un chauffeur **n'a pas besoin de compte** pour remettre une recette. S'il en a un, un
+administrateur relie ce compte à sa fiche : le chauffeur voit alors ses propres recettes et peut déclarer des incidents.
+
+Un superviseur gère ses chauffeurs ; le droit « tous les chauffeurs » est à part. Un chauffeur qui part se désactive : ses anciennes recettes restent.
+
+Code : `src/modules/drivers/`
+
+## Incidents
+
+1. Une personne déclare une panne, un accident, un dégât ou autre chose, avec 4 photos au maximum.
+2. La base ajoute elle-même le nom de la personne, son superviseur et la plaque. Le téléphone ne les choisit pas.
+3. Une personne autorisée le résout en écrivant ce qui a été fait. Ce texte est obligatoire, et ne change plus ensuite.
+
+Les incidents s'écrivent directement dans la base, sans passer par la fonction serveur.
+
+Code : `src/modules/incidents/`, `stamp_incident` dans `supabase/remittances.sql`
+
+## Page « À faire »
+
+Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
+
+| Tâche | Pour qui |
+|---|---|
+| Recette à réceptionner | Qui peut réceptionner, sauf l'expéditeur |
+| Recette en retard de plus de 24 h | Qui peut annuler |
+| Écart de montant, recette annulée | Le superviseur et le chauffeur concernés |
+| Incident à traiter | Qui peut traiter cet incident |
+| Incident résolu | La personne qui l'a déclaré |
+
+- La liste se met à jour à l'ouverture, au retour sur l'application, et toutes les 5 minutes à l'écran (`TASKS_REFRESH_MINUTES`).
+- Une tâche disparaît quand l'action est faite. Les simples informations partent avec « vu », ou après 7 jours. « Vu » est gardé sur l'appareil seulement.
+- Si rien n'a pu être chargé, le menu affiche « ! » : l'absence de chiffre voudrait dire « rien à faire ».
+
+Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
+
+## Notifications
+
+**Prévues, pas disponibles.** Aujourd'hui, l'application ne prévient personne quand elle est fermée : il faut ouvrir « À faire ».
+Le projet et la raison du report sont dans la fiche [0013](decisions/0013-relance-des-notifications.md).
+
+## Journal
+
+**Admin > Journal** répond à « qui a supprimé ou changé cela, et quand ? ».
+
+- Il suit les **suppressions** de véhicules, contrôles, incidents et chauffeurs, et **tous les changements** de rôles, de droits et de comptes.
+- La base l'écrit elle-même. Personne ne peut le modifier depuis l'application, et chaque ligne est gardée un an.
+- Il dit ce qui a été supprimé, mais ne permet pas de le restaurer.
+
+Les recettes ont leur propre journal, visible dans le détail de chaque recette avec le droit de voir le journal.
+
+Code : `src/modules/activity/`, `supabase/updates/2027-01-01-activity-log.sql`
+
+## Erreurs
+
+1. Une erreur imprévue se produit, sur un téléphone ou dans la fonction serveur.
+2. Elle est enregistrée avec la page, le compte, la version et le détail technique. Sans réseau, le téléphone la garde et l'envoie plus tard.
+3. Elle s'affiche dans **Admin > Erreurs**, avec le fichier et la ligne d'origine. On la marque comme résolue une fois corrigée.
+
+Un refus normal, comme un droit manquant, affiche un message mais n'est pas enregistré ici. Les erreurs de plus de 90 jours sont effacées.
+
+Code : `src/lib/errorReporter.js`, `src/modules/monitoring/`
+
+## Mode démo
+
+Si l'adresse ou la clé de Supabase manque dans la configuration, l'application démarre en démo : les données restent dans le navigateur, et une liste en haut change d'utilisateur.
+**Les règles des recettes sont les mêmes** qu'en production, car le même code s'exécute. Mode d'emploi :
+[guide du développeur](../GUIDE-DEVELOPPEUR.md#2-lancer-le-mode-démo).
+
+Code : `src/modules/backend/index.js` et `demoBackend.js`, `src/lib/store.js`
+
+## Réseau faible et installation
+
+- L'application s'installe sur l'écran d'accueil : [mode d'emploi](../README.md#installer-sur-les-téléphones).
+- **Sans réseau, ou si `config.js` ne répond pas**, un message et un bouton **Réessayer** s'affichent (depuis la version 2.1.2). L'application ne démarre pas : sans sa
+  configuration, elle passerait en mode démo, et une saisie serait perdue.
+- Seule la page d'accueil est gardée par l'application. Les autres fichiers et le modèle d'IA le sont par le cache normal du navigateur.
+- Les données ne sont jamais gardées : sans réseau, on ne peut ni les lire ni les enregistrer.
+
+Code : `public/sw.js`, `index.html`, `src/main.jsx`
+
+## Mise en ligne et retour arrière
+
+| Sujet | Guide |
+|---|---|
+| D'un commit à la mise en ligne, relancer après un échec | [WORKFLOWS.md](../deploy/WORKFLOWS.md) |
+| Le site en ligne | [DEPLOIEMENT-CLOUDFLARE.md](../deploy/DEPLOIEMENT-CLOUDFLARE.md) |
+| Le cluster : installer, puis faire vivre | [DEPLOIEMENT-KUBERNETES.md](../deploy/DEPLOIEMENT-KUBERNETES.md), [EXPLOITATION-KUBERNETES.md](../deploy/EXPLOITATION-KUBERNETES.md) |
+| Changer la base | [LISEZMOI.md](../supabase/updates/LISEZMOI.md) |
+
+En cas de problème, du plus léger au plus lourd :
+
+1. **Cacher les écrans de la version 2** : `FEATURES.remittances` à `false` dans `config.js`. Les contrôles de véhicules continuent.
+2. **Remettre une version précédente** du site et de la fonction.
+3. **Revenir aux règles de la version 1** dans la base : `supabase/remittances.rollback.sql`. Aucune donnée n'est supprimée.

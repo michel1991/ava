@@ -168,7 +168,8 @@ VITE_SUPABASE_URL= npm run dev
 
 ## 6. Modifier le code
 
-L'organisation des dossiers est décrite dans le [README](README.md#organisation-du-code). Pour trouver le bon fichier :
+L'organisation des dossiers est décrite dans le [README](README.md#organisation-du-code), et le déroulement de chaque fonctionnalité dans
+[docs/FONCTIONNEMENT.md](docs/FONCTIONNEMENT.md). Pour trouver le bon fichier :
 
 | Je veux changer... | Fichier |
 |---|---|
@@ -195,6 +196,8 @@ L'organisation des dossiers est décrite dans le [README](README.md#organisation
   Pour ajouter ou renommer une colonne, suivez le [README](README.md#noms-des-tables-et-des-colonnes). Un nom oublié fait échouer `npm test`.
 - **Les scripts SQL** : `remittances.sql` doit pouvoir être relancé sans erreur sur une base existante. Ne modifiez pas `schema.sql`.
 - **Le domaine ne dépend de rien** : ni React, ni Supabase, ni écran. Un test le vérifie.
+- **Un choix important a sa fiche** dans [docs/decisions/](docs/decisions/README.md). Lisez-la avant de le remettre en cause, et ajoutez-en une pour un
+  nouveau choix.
 - **Langue** : code et tables en anglais, textes affichés et documentation en français.
 
 ### Essayer sur un téléphone
