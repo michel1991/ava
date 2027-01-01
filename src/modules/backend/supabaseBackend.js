@@ -2,7 +2,10 @@ import { VERSION } from '../../version.js'
 import { uuid } from '../../lib/uuid.js'
 import { AppError } from '../shared/errors.js'
 import { openTables, renameKeys, toCamel } from '../shared/database.js'
+import { insertOnce, photoSender } from '../shared/resend.js'
 import { BUCKETS } from '../shared/schema.js'
+import { can } from '../access/domain/permissions.js'
+import { tasksFor } from '../tasks/domain/tasks.js'
 
 // PostgREST says "I do not know this table": the site is newer than the database.
 const MISSING_TABLE = ['PGRST205', '42P01']
@@ -46,6 +49,9 @@ export function supabaseBackend(sb) {
     return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
   }
 
+  const sendIncidentPhoto = photoSender(async (path, blob) =>
+    ok(await sb.storage.from(BUCKETS.incidents).upload(path, blob, { contentType: 'image/jpeg' })))
+
   return {
     async me() {
       const id = await uid()
@@ -77,6 +83,15 @@ export function supabaseBackend(sb) {
       setPassword: (userId, password) => call('accounts/set-password', { userId, password }),
     },
 
+    activity: {
+      /** @param {{ action?: string, before?: number, limit?: number }} [options] `before`: the last id already shown */
+      async list({ action, before, limit = 100 } = {}) {
+        const rows = await tables.activityLog.list({ where: action ? { action } : {}, newestBy: 'id', before, limit })
+        // `record` and `previous` hold columns of other tables.
+        return rows.map((r) => ({ ...r, record: renameKeys(r.record, toCamel), previous: renameKeys(r.previous, toCamel) }))
+      },
+    },
+
     drivers: {
       list: () => tables.drivers.list({ orderBy: ['fullName'] }),
       /** @param {Data<'drivers'>} driver */
@@ -95,18 +110,35 @@ export function supabaseBackend(sb) {
       cancel: (command) => call('remittances/cancel', command),
     },
 
+    tasks: {
+      // Asked again and again (TASKS_REFRESH_MINUTES): only the rows that can matter to this person. tasksFor() then decides.
+      /** @param {import('../tasks/domain/tasks.js').Actor} me */
+      async list(me) {
+        const driver = await tables.drivers.get({ userId: me.id })
+        const closed = ['RECEIVED', 'CANCELLED']
+        const [waiting, sent, driven, open, resolved] = await Promise.all([
+          can(me, 'remittance.receive') || can(me, 'remittance.cancel') ? tables.remittances.list({ where: { status: 'SENT' }, orderBy: ['signedAt'], limit: 200 }) : [],
+          tables.remittances.list({ where: { supervisorId: me.id, status: closed }, newestBy: 'signedAt', limit: 50 }),
+          driver ? tables.remittances.list({ where: { driverId: driver.id, status: closed }, newestBy: 'signedAt', limit: 50 }) : [],
+          can(me, 'incident.handle') ? tables.incidents.list({ where: { status: 'OPEN' }, orderBy: ['createdAt'], limit: 200 }) : [],
+          tables.incidents.list({ where: { reporterId: me.id, status: 'RESOLVED' }, newestBy: 'createdAt', limit: 50 }),
+        ])
+        return tasksFor({ ...me, driverId: driver?.id }, [...waiting, ...sent, ...driven], [...open, ...resolved])
+      },
+    },
+
     incidents: {
       list: () => tables.incidents.list({ newestBy: 'createdAt', limit: 200 }),
+      get: (id) => tables.incidents.get({ id }),
       /** @param {Data<'incidents'>} incident @param {Blob[]} blobs */
       async report({ id, ...incident }, blobs) {
         const me = await uid()
-        const photos = blobs.map((_, i) => `${me}/${id}/${i + 1}.jpg`)
-        for (const [i, blob] of blobs.entries()) {
-          const { error } = await sb.storage.from(BUCKETS.incidents).upload(photos[i], blob, { contentType: 'image/jpeg' })
-          // Already there: an earlier attempt was cut after the upload.
-          if (error && String(error.statusCode) !== '409') ok({ error })
-        }
-        await tables.incidents.insert({ id, ...incident, photos })
+        const photos = []
+        for (const [i, blob] of blobs.entries()) photos.push(await sendIncidentPhoto(`${me}/${id}`, i + 1, blob))
+        await insertOnce({ id, ...incident, photos }, ['kind', 'vehicleId', 'description', 'photos'], {
+          insert: (row) => tables.incidents.insert(row),
+          find: (key) => tables.incidents.get({ id: key }),
+        })
       },
       resolve: (id, resolution) => tables.incidents.update({ id }, { status: 'RESOLVED', resolution }),
       photoUrls: signedUrls(BUCKETS.incidents),

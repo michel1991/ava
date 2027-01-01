@@ -5,13 +5,14 @@ const MESSAGES = {
   NOT_FOUND: 'Élément introuvable.',
   CONFLICT: 'Cet élément existe déjà.',
   NETWORK: 'Pas de connexion au serveur. Vérifiez le réseau et réessayez : votre saisie est conservée.',
-  NOT_INSTALLED: 'La base de données n’est pas à jour : exécutez supabase/remittances.sql.',
+  NOT_INSTALLED: 'La base de données n’est pas à jour : exécutez supabase/remittances.sql, puis les fichiers de supabase/updates/.',
   FUNCTION_MISSING: 'La fonction serveur « api » n’est pas déployée.',
   INVALID_AMOUNT: 'Le montant doit être un nombre entier de FCFA, supérieur à zéro.',
   INVALID_DATE: 'Cette date n’existe pas.',
   DATE_IN_FUTURE: 'La journée ne peut pas être dans le futur.',
   DATE_TOO_OLD: 'La journée de travail ne peut pas remonter à plus de 7 jours.',
   ALREADY_SENT: 'Cette recette a déjà été enregistrée lors du premier envoi, avec les informations d’avant votre correction. Ouvrez-la dans la liste des recettes. Si elle est fausse, demandez à l’administrateur de l’annuler, puis refaites la saisie.',
+  ALREADY_RECORDED: 'Déjà enregistré lors du premier envoi, avec les informations d’avant votre correction. Ouvrez la liste pour le retrouver.',
   DRIVER_NOT_FOUND: 'Ce chauffeur n’existe pas ou n’est plus actif.',
   NOT_YOUR_DRIVER: 'Ce chauffeur est rattaché à un autre superviseur.',
   SAME_PERSON: 'Une même personne ne peut pas remettre et recevoir la même recette.',
@@ -41,6 +42,11 @@ export function messageFor(error) {
   const ref = error?.details?.requestId
   return `Une erreur inattendue s’est produite. Elle a été signalée à l’administrateur${ref ? ` (référence ${ref.slice(0, 8)})` : ''}.`
 }
+
+// PGRST116: the database answered, but no row was deleted. It hides which of the two reasons applies.
+export const deletionMessage = (error) => error?.code === 'PGRST116'
+  ? 'Rien n’a été supprimé : cette fiche n’existe plus, ou votre rôle ne permet pas de la supprimer.'
+  : 'Suppression impossible. Vérifiez la connexion et réessayez.'
 
 export const PERMISSION_GROUPS = [
   ['Recettes', {

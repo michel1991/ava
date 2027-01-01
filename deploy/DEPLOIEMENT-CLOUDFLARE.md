@@ -30,6 +30,7 @@ Réglages, dans **Settings > Environments > production** du dépôt :
 | Variable | `SUPABASE_ANON_KEY` | Clé anon ou publishable, jamais `service_role` ou `secret` |
 | Variable | `CLOUDFLARE_PAGES_PROJECT` | Nom exact du Worker, par exemple `ava`. Un nom inconnu crée un nouveau Worker. La variable garde son ancien nom |
 | Variable facultative | `REMITTANCES_ENABLED` | `false` pour revenir aux écrans de la version 1 |
+| Variable facultative | `TASKS_REFRESH_MINUTES` | Minutes entre deux mises à jour de « À faire » à l'écran : 5 par défaut, `0` pour seulement à l'ouverture et au retour sur l'appli |
 
 Si le Worker est relié au dépôt dans Cloudflare (**Settings > Build**), déconnectez-le : sinon Cloudflare publie aussi chaque envoi sur `main`.
 
@@ -62,11 +63,11 @@ Sans terminal : **Edge Functions > Deploy a new function > Via Editor**, nommez-
 `dist-functions/dashboard/index.js` (environ 520 lignes, seulement le code de l'application), déployez, puis désactivez la vérification JWT dans les réglages de la fonction
 (la fonction vérifie elle-même le compte).
 
-Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.1.2"`. <!-- x-release-please-version -->
+Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.3.0"`. <!-- x-release-please-version -->
 
 ## 3. Le site
 
-1. Dans le site compilé (`site-cloudflare-v2.1.2.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` : <!-- x-release-please-version -->
+1. Dans le site compilé (`site-cloudflare-v2.3.0.zip` décompressé, ou `npm run build` puis `dist/`), remplissez `config.js` : <!-- x-release-please-version -->
    ```js
    window.APP_CONFIG = {
      SUPABASE_URL: 'https://<reference>.supabase.co',

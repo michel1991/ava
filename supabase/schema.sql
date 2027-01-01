@@ -3,6 +3,16 @@
 -- collaborateur) voit et modifie les mêmes données. Personne d'autre ne peut se connecter,
 -- car les inscriptions publiques sont désactivées (voir README).
 
+begin;
+
+-- Relancé après remittances.sql, ce script rouvrirait les véhicules et les contrôles à tous les comptes connectés.
+do $$
+begin
+  if to_regclass('public.role_permissions') is not null then
+    raise exception 'La version 2 est déjà installée : ne relancez pas schema.sql. Rien n''a été modifié.';
+  end if;
+end $$;
+
 create table if not exists public.vehicles (
   id          uuid primary key default gen_random_uuid(),
   plate       text not null,
@@ -61,3 +71,5 @@ create policy "equipe photos ajout" on storage.objects
 drop policy if exists "equipe photos suppression" on storage.objects;
 create policy "equipe photos suppression" on storage.objects
   for delete to authenticated using (bucket_id = 'photos');
+
+commit;

@@ -62,6 +62,7 @@ Les adresses en `@demo.local` visibles dans **Admin > Comptes** sont fictives : 
 
 - Créer un compte ou changer un mot de passe : il n'y a pas de vrais comptes.
 - Vérifier les règles d'accès de la base (RLS) et la fonction serveur : il faut Supabase.
+- Tenir le journal (**Admin > Journal**) : c'est la base qui l'écrit.
 - Partager les données : elles restent dans **ce** navigateur, à **cette** adresse. Si le port change (5174 au lieu de 5173), l'application
   paraît vide.
 
@@ -173,8 +174,9 @@ L'organisation des dossiers est décrite dans le [README](README.md#organisation
 | Je veux changer... | Fichier |
 |---|---|
 | L'écran des véhicules ou des contrôles | `src/components/` |
-| L'écran des recettes, chauffeurs, incidents, comptes | `src/modules/<module>/ui/` |
+| L'écran des recettes, chauffeurs, incidents, comptes, tâches | `src/modules/<module>/ui/` |
 | Une règle sur les recettes (montant, délai, statut) | `src/modules/remittances/domain/` |
+| Qui doit agir sur quoi (page « À faire ») | `src/modules/tasks/domain/tasks.js` |
 | Un message d'erreur, le nom affiché d'un droit | `src/modules/shared/ui/messages.js` |
 | Le menu et la navigation | `src/App.jsx` et `src/modules/routes.jsx` |
 | Les zones à photographier | `src/lib/zones.js` |

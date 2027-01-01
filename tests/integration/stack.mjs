@@ -150,6 +150,8 @@ await dri.sb.from('incidents').update({ status: 'RESOLVED', resolution: 'x' }).e
 check('driver cannot close it', (await dri.incidents.list())[0].status === 'OPEN')
 await sup.incidents.resolve(incidentId, 'Pneu remplacé')
 check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.startsWith('sup'))
+await refuses('nobody rewrites the explanation afterwards', admin.incidents.resolve(incidentId, 'Autre texte'), 'INCIDENT_IS_CLOSED')
+await dri.incidents.report(incident, [jpeg(5)]).then(() => check('the same incident under the same id, with another photo', false), (e) => check('an incident sent again is not recorded twice', e.code === 'ALREADY_RECORDED', e.code))
 
 // --- error log
 await dri.errors.report({ source: 'client', code: 'TEST', message: `test ${tag}`, stack: 'at x', route: '#/', context: { a: 1 }, userAgent: 'node', requestId: null })
@@ -158,6 +160,13 @@ check('others do not', (await dri.errors.list()).length === 0)
 const bad = await dri.sb.functions.invoke('api/nowhere', { body: {} })
 check('unknown route is a clean 404', bad.error?.context?.status === 404)
 
+// --- activity log
 await sup.sb.from('vehicles').delete().eq('id', vehicle.id)
+const deleted = (await admin.activity.list({ action: 'DELETE' })).find((e) => e.record.id === vehicle.id)
+check('a deletion says who did it', deleted?.actorId === sup.id && deleted?.record.plate === renamed.data.plate, deleted)
+check('a change of role is logged', (await admin.activity.list()).some((e) => e.record.userId === sup2.id && e.previous?.isActive === true && e.actorId === admin.id))
+check('the activity log is for the administrator', (await sup.activity.list()).length === 0)
+check('nobody deletes from it', await direct(admin, (s) => s.from('activity_log').delete().eq('id', deleted?.id ?? 0)))
+
 console.log(failures ? `\n${failures} failure(s)` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)

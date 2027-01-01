@@ -5,6 +5,7 @@ import { renameKeys, toCamel, toSnake } from '../shared/database.js'
 import { fail } from '../shared/errors.js'
 import { systemClock, webCrypto } from '../shared/runtime.js'
 import { assertCan, can, DEFAULT_ROLES } from '../access/domain/permissions.js'
+import { tasksFor } from '../tasks/domain/tasks.js'
 import { makeRemittanceUseCases } from '../remittances/application/index.js'
 
 // Demo mode: same use cases as the server, other adapters. Everything stays in this browser.
@@ -149,6 +150,11 @@ export function demoBackend() {
     const mine = (await all('drivers')).find((d) => d.userId === a.id)?.id
     return rows.filter((r) => r.supervisorId === a.id || r.treasurerId === a.id || r.driverId === mine)
   }
+  async function visibleIncidents() {
+    const a = await me()
+    const rows = (await all('incidents')).sort(newest('createdAt'))
+    return can(a, 'incident.read.all') ? rows : rows.filter((i) => i.reporterId === a.id || (i.supervisorId === a.id && can(a, 'incident.handle')))
+  }
   async function keepAnAdministrator(change, undo) {
     await change()
     const profiles = await all('profiles')
@@ -201,6 +207,7 @@ export function demoBackend() {
       createAccount: async () => fail('DEMO_ONLY'),
       setPassword: async () => fail('DEMO_ONLY'),
     },
+    activity: { list: async (_options) => [] }, // written by the database, see ActivityLog.jsx
     drivers: {
       async list() {
         const a = await me()
@@ -225,12 +232,16 @@ export function demoBackend() {
       receive: (command) => useCases.receive(myId(), command),
       cancel: (command) => useCases.cancel(myId(), command),
     },
-    incidents: {
-      async list() {
-        const a = await me()
-        const rows = (await all('incidents')).sort(newest('createdAt'))
-        return can(a, 'incident.read.all') ? rows : rows.filter((i) => i.reporterId === a.id || (i.supervisorId === a.id && can(a, 'incident.handle')))
+    tasks: {
+      /** @param {import('../tasks/domain/tasks.js').Actor} a */
+      async list(a) {
+        const driverId = (await all('drivers')).find((d) => d.userId === a.id)?.id
+        return tasksFor({ ...a, driverId }, await visibleRemittances(), await visibleIncidents())
       },
+    },
+    incidents: {
+      list: visibleIncidents,
+      get: async (id) => (await visibleIncidents()).find((i) => i.id === id) ?? null,
       async report({ id, vehicleId, kind, description }, blobs) {
         const a = await need('incident.report')
         const photos = blobs.map((_, i) => `${a.id}/${id}/${i + 1}.jpg`)

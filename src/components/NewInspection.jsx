@@ -2,31 +2,36 @@ import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
 import { reportError } from '../lib/errorReporter.js'
 import { shrink } from '../lib/image.js'
+import { uuid } from '../lib/uuid.js'
+import { messageFor } from '../modules/shared/ui/messages.js'
 import { detect, loadModel, markNew } from '../lib/detect.js'
 import { ZONES } from '../lib/zones.js'
 import { PhotoBoxes } from './ui.jsx'
 import Camera from './Camera.jsx'
 
 export default function NewInspection({ vehicleId, user }) {
-  const [vehicle, setVehicle] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>} */ (null))
+  const [vehicle, setVehicle] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>|false} */ (null))
   const [prev, setPrev] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>[]} */ ([])) // contrôles précédents, du plus récent au plus ancien
   const [ghosts, setGhosts] = useState({}) // zone -> URL de la photo précédente
   const [ai, setAi] = useState('loading') // loading | ready | off
   const [shots, setShots] = useState({}) // zone -> { blob, url, detections, busy }
   const [cam, setCam] = useState(null) // zone en cours de prise de vue
   const [form, setForm] = useState({ km: '', driver: '', note: '' })
+  const [id] = useState(uuid) // gardé d'un essai à l'autre : une coupure du réseau ne crée pas de doublon
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
+
+  const [notLoaded, setNotLoaded] = useState(false)
 
   useEffect(() => {
     loadModel().then((m) => setAi(m ? 'ready' : 'off'))
     Promise.all([store.listVehicles(), store.listInspections(vehicleId)]).then(async ([vs, ins]) => {
-      setVehicle(vs.find((v) => v.id === vehicleId))
+      setVehicle(vs.find((v) => v.id === vehicleId) || false)
       setPrev(ins)
       const paths = Object.fromEntries(ZONES.map((z) => [z.key, ins.find((i) => i.photos?.[z.key])?.photos[z.key]]))
       const urls = await store.photoUrls(Object.values(paths))
       setGhosts(Object.fromEntries(Object.entries(paths).map(([k, p]) => [k, urls[p]])))
-    })
+    }).catch((e) => (reportError(e), setNotLoaded(true)))
   }, [vehicleId])
 
   // Dégâts relevés au dernier contrôle où cette zone a été analysée (null = pas de référence).
@@ -42,7 +47,8 @@ export default function NewInspection({ vehicleId, user }) {
       const { blob, bitmap } = await shrink(file)
       let detections = null
       if (zone.ai && ai === 'ready') {
-        const found = await detect(bitmap)
+        // Sans analyse, la photo reste utile : on la garde.
+        const found = await detect(bitmap).catch((e) => reportError(e))
         if (found) detections = markNew(found, previousFor(zone.key))
       }
       setShots((s) => ({ ...s, [zone.key]: { blob, url: URL.createObjectURL(blob), detections } }))
@@ -64,6 +70,7 @@ export default function NewInspection({ vehicleId, user }) {
       const detections = Object.fromEntries(Object.entries(shots).filter(([, s]) => s.detections).map(([k, s]) => [k, s.detections]))
       const row = await store.createInspection(
         {
+          id,
           vehicleId,
           author: user.email,
           km: form.km ? Number(form.km) : null,
@@ -77,12 +84,14 @@ export default function NewInspection({ vehicleId, user }) {
       location.hash = `#/i/${row.id}`
     } catch (e) {
       reportError(e)
-      setErr('Enregistrement impossible. Vérifiez la connexion et réessayez : vos photos sont conservées.')
+      setErr(e.code === 'ALREADY_RECORDED' ? messageFor(e) : 'Enregistrement impossible. Vérifiez la connexion et réessayez : vos photos sont conservées.')
       setSaving(false)
     }
   }
 
-  if (!vehicle) return <p className="text-neutral-500">Chargement…</p>
+  if (notLoaded) return <p role="alert" className="font-semibold text-alert">Chargement impossible. Vérifiez la connexion, puis rouvrez cette page.</p>
+  if (vehicle === null) return <p className="text-neutral-500">Chargement…</p>
+  if (vehicle === false) return <p>Véhicule introuvable. <a className="underline" href="#/">Retour</a></p>
   const z = ZONES.find((x) => x.key === cam)
 
   return (

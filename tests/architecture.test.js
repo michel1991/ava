@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, normalize, relative } from 'node:path'
 import { expect, it } from 'vitest'
 import { DEFAULT_ROLES, PERMISSIONS, REQUIRES } from '../src/modules/access/domain/permissions.js'
@@ -11,7 +11,7 @@ it.each([
   ['domain', /\/(domain|shared)\//],
   ['application', /\/(domain|application|shared)\//],
 ])('%s depends on nothing outside', (layer, allowed) => {
-  const checked = ['remittances', 'access'].flatMap((m) => files(`src/modules/${m}/${layer}`))
+  const checked = ['remittances', 'access', 'tasks'].map((m) => `src/modules/${m}/${layer}`).filter(existsSync).flatMap(files)
   expect(checked.length).toBeGreaterThan(0)
   for (const f of checked) {
     for (const i of imports(f)) {

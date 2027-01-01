@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.3.0](https://github.com/michel1991/ava/compare/v2.2.2...v2.3.0) (2027-01-01)
+
+
+### Nouveautés
+
+* ajoute un journal des suppressions et des changements de droits ([#20](https://github.com/michel1991/ava/issues/20)) ([ff076cc](https://github.com/michel1991/ava/commit/ff076cce90ad901adccbae185ad1626d9758c4ad))
+
+## [2.2.2](https://github.com/michel1991/ava/compare/v2.2.1...v2.2.2) (2027-01-01)
+
+
+### Corrections
+
+* corrige quatre défauts des écrans de contrôle ([#17](https://github.com/michel1991/ava/issues/17)) ([d9ecc04](https://github.com/michel1991/ava/commit/d9ecc04e49531ceb146c55c825b06d5bb72b9412))
+
+## [2.2.1](https://github.com/michel1991/ava/compare/v2.2.0...v2.2.1) (2027-01-01)
+
+
+### Corrections
+
+* protège les contrôles, les incidents et les photos ([#16](https://github.com/michel1991/ava/issues/16)) ([6c2fae6](https://github.com/michel1991/ava/commit/6c2fae63160f6ccaeb031190f1bd3b3317260d6c))
+
+## [2.2.0](https://github.com/michel1991/ava/compare/v2.1.2...v2.2.0) (2027-01-01)
+
+
+### Nouveautés
+
+* ajoute la page « À faire » ([#11](https://github.com/michel1991/ava/issues/11)) ([826c06c](https://github.com/michel1991/ava/commit/826c06cce07137e6772b56031062f02e15a88961))
+
 ## [2.1.2](https://github.com/michel1991/ava/compare/v2.1.1...v2.1.2) (2027-01-01)
 
 

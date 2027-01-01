@@ -4,6 +4,7 @@
 import { DEMO, supabase } from './supabaseClient.js'
 import { uuid as uid } from './uuid.js'
 import { openTables, renameKeys, toCamel, toSnake } from '../modules/shared/database.js'
+import { insertOnce, photoSender } from '../modules/shared/resend.js'
 import { BUCKETS } from '../modules/shared/schema.js'
 
 export { DEMO }
@@ -13,13 +14,14 @@ export { DEMO }
 const byDateDesc = (a, b) => (a.createdAt < b.createdAt ? 1 : -1)
 
 /* ------------------------------------------------------------------ Supabase */
-function supabaseStore() {
-  const sb = supabase
+export function supabaseStore(sb = supabase) {
   const ok = ({ data, error }) => {
     if (error) throw error
     return data
   }
   const { vehicles, inspections } = openTables(sb, ok)
+  const sendPhoto = photoSender((path, blob) =>
+    sb.storage.from(BUCKETS.inspections).upload(path, blob, { contentType: 'image/jpeg' }).then(ok))
   return {
     async getUser() {
       const { data } = await sb.auth.getSession()
@@ -38,15 +40,22 @@ function supabaseStore() {
     updateVehicle: (id, v) => vehicles.update({ id }, v, 'single'),
     async deleteVehicle(id) {
       const ins = await this.listInspections(id)
+      await vehicles.remove({ id }, 'single')
       await removePhotos(ins)
-      await vehicles.remove({ id })
     },
 
     // Dernier contrôle de chaque véhicule (pour la liste d'accueil).
     async latestByVehicle() {
-      const rows = await inspections.list({ fields: ['id', 'vehicleId', 'createdAt', 'newCount'], newestBy: 'createdAt', limit: 500 })
+      const RECENT = 500
+      const newest = (options) => inspections.list({ fields: ['id', 'vehicleId', 'createdAt', 'newCount'], newestBy: 'createdAt', ...options })
+      const rows = await newest({ limit: RECENT })
       const out = /** @type {Record<string, typeof rows[number]>} */ ({})
       for (const r of rows) out[r.vehicleId] ??= r
+      if (rows.length < RECENT) return out
+      // Il existe des contrôles plus anciens : chercher ceux des véhicules qui n'ont rien de récent.
+      const missing = (await vehicles.list({ fields: ['id'] })).filter((v) => !out[v.id])
+      const older = await Promise.all(missing.map((v) => newest({ where: { vehicleId: v.id }, limit: 1 })))
+      for (const [r] of older) if (r) out[r.vehicleId] = r
       return out
     },
     listInspections: (vehicleId) => inspections.list({ where: { vehicleId }, newestBy: 'createdAt' }),
@@ -54,19 +63,17 @@ function supabaseStore() {
 
     /** @param {Partial<Inspection>} data */
     async createInspection(data, blobs) {
-      const id = uid()
       const photos = {}
-      for (const [zone, blob] of Object.entries(blobs)) {
-        const path = `${data.vehicleId}/${id}/${zone}.jpg`
-        await sb.storage.from(BUCKETS.inspections).upload(path, blob, { contentType: 'image/jpeg' }).then(ok)
-        photos[zone] = path
-      }
-      return inspections.insert({ ...data, id, photos }, 'single')
+      for (const [zone, blob] of Object.entries(blobs)) photos[zone] = await sendPhoto(`${data.vehicleId}/${data.id}`, zone, blob)
+      return insertOnce({ ...data, photos }, ['km', 'driver', 'note', 'photos'], {
+        insert: (row) => inspections.insert(row, 'single'),
+        find: (id) => inspections.get({ id }),
+      })
     },
     /** @param {Inspection} ins */
     async deleteInspection(ins) {
+      await inspections.remove({ id: ins.id }, 'single')
       await removePhotos([ins])
-      await inspections.remove({ id: ins.id })
     },
 
     // Liens temporaires (1 h) vers les photos privées.
@@ -77,10 +84,13 @@ function supabaseStore() {
       return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
     },
   }
+  // Always after the record: a photo left behind only takes some room, a record without its photos is lost evidence.
   /** @param {Inspection[]} inspections */
   async function removePhotos(inspections) {
     const paths = inspections.flatMap((i) => Object.values(i.photos || {}))
-    if (paths.length) await sb.storage.from(BUCKETS.inspections).remove(paths)
+    if (!paths.length) return
+    const { error } = await sb.storage.from(BUCKETS.inspections).remove(paths)
+    if (error) console.warn('Photos left in storage', error)
   }
 }
 
@@ -143,8 +153,7 @@ function demoStore() {
     listInspections: async (vid) => (await all('inspections')).filter((i) => i.vehicleId === vid).sort(byDateDesc),
     getInspection: (id) => get('inspections', id),
     /** @param {Partial<Inspection>} data */
-    async createInspection(data, blobs) {
-      const id = uid()
+    async createInspection({ id, ...data }, blobs) {
       const photos = {}
       for (const [zone, blob] of Object.entries(blobs)) {
         const path = `${data.vehicleId}/${id}/${zone}.jpg`
