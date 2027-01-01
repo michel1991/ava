@@ -32,7 +32,7 @@ la ligne d'origine, la page, le compte et la version. Sans réseau, elle est gar
 | React + Vite + Tailwind | L'interface | Un seul dossier `src/`, pas de bibliothèque de routage ni de gestion d'état |
 | Supabase | Comptes, base de données, photos | Quelques fichiers SQL et une petite fonction serveur (`supabase/`) |
 | ONNX Runtime Web + modèle YOLO | Détection des dégâts | Tourne dans le navigateur : pas de serveur IA, pas de coût par photo |
-| Service worker de 30 lignes | Appli installable, ouverture même avec un réseau faible | Pas de plugin |
+| Service worker de 20 lignes | Appli installable, message clair quand il n'y a pas de réseau | Pas de plugin |
 
 Deux idées font la qualité de la comparaison :
 
