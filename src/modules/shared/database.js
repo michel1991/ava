@@ -58,8 +58,8 @@ function openTable(db, definition, unwrap) {
     upsert: async (list, options) => finish(from().upsert(list.map(toRow), options)),
     /** @param {Partial<Row<T>>} where @param {Partial<Row<T>>} data @param {'single'|'maybeSingle'} [returning] @returns {Promise<Row<T>>} */
     update: async (where, data, returning) => finish(filter(from().update(toRow(data)), where), returning),
-    /** @param {Partial<Row<T>>} where */
-    remove: async (where) => finish(filter(from().delete(), where)),
+    /** @param {Partial<Row<T>>} where @param {'single'} [returning] */
+    remove: async (where, returning) => finish(filter(from().delete(), where), returning),
   }
 }
 

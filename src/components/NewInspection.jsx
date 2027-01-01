@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
 import { reportError } from '../lib/errorReporter.js'
 import { shrink } from '../lib/image.js'
+import { uuid } from '../lib/uuid.js'
+import { messageFor } from '../modules/shared/ui/messages.js'
 import { detect, loadModel, markNew } from '../lib/detect.js'
 import { ZONES } from '../lib/zones.js'
 import { PhotoBoxes } from './ui.jsx'
@@ -15,6 +17,7 @@ export default function NewInspection({ vehicleId, user }) {
   const [shots, setShots] = useState({}) // zone -> { blob, url, detections, busy }
   const [cam, setCam] = useState(null) // zone en cours de prise de vue
   const [form, setForm] = useState({ km: '', driver: '', note: '' })
+  const [id] = useState(uuid) // gardé d'un essai à l'autre : une coupure du réseau ne crée pas de doublon
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
 
@@ -64,6 +67,7 @@ export default function NewInspection({ vehicleId, user }) {
       const detections = Object.fromEntries(Object.entries(shots).filter(([, s]) => s.detections).map(([k, s]) => [k, s.detections]))
       const row = await store.createInspection(
         {
+          id,
           vehicleId,
           author: user.email,
           km: form.km ? Number(form.km) : null,
@@ -77,7 +81,7 @@ export default function NewInspection({ vehicleId, user }) {
       location.hash = `#/i/${row.id}`
     } catch (e) {
       reportError(e)
-      setErr('Enregistrement impossible. Vérifiez la connexion et réessayez : vos photos sont conservées.')
+      setErr(e.code === 'ALREADY_RECORDED' ? messageFor(e) : 'Enregistrement impossible. Vérifiez la connexion et réessayez : vos photos sont conservées.')
       setSaving(false)
     }
   }
