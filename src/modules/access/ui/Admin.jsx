@@ -16,7 +16,7 @@ export default function Admin({ tab }) {
   const [key, , , Screen] = tabs.find(([k]) => k === tab) ?? tabs[0]
   return (
     <Page title="Administration">
-      <nav className="chips flex-wrap" aria-label="Administration">
+      <nav className="chips" aria-label="Administration">
         {tabs.map(([k, label]) => <a key={k} href={`#/admin/${k}`} className="chip" aria-current={k === key ? 'page' : undefined}>{label}</a>)}
       </nav>
       <Screen />

@@ -25,7 +25,7 @@ function Filter() {
   const [turn, setTurn] = useState(0)
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div className="chips flex-wrap" role="group" aria-label="Filtrer">
+      <div className="chips" role="group" aria-label="Filtrer">
         <button className="chip" aria-pressed={!action} onClick={() => setAction(undefined)}>Tout</button>
         <button className="chip" aria-pressed={action === 'DELETE'} onClick={() => setAction('DELETE')}>Suppressions</button>
         <button className="chip" onClick={() => setTurn(turn + 1)}>Actualiser</button>
