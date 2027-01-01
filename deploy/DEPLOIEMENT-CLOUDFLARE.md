@@ -8,6 +8,7 @@ L'ordre compte : **base, puis fonction, puis site**. La version 1 en ligne conti
 Une fois les réglages ci-dessous faits, GitHub Actions remplace les étapes 2 et 3. **L'étape 1 (la base) reste manuelle.**
 
 1. Commencez chaque message de commit par `fix:` (2.0.2), `feat:` (2.1.0) ou `feat!:` (3.0.0). `docs:`, `ci:`, `chore:` ne créent pas de version.
+   Toutes les règles : [CONTRIBUTING.md](../CONTRIBUTING.md).
 2. Une pull request de version s'ouvre et se met à jour toute seule, avec le numéro et la liste des changements.
 3. Si un fichier `.sql` a changé, exécutez-le d'abord dans Supabase (étape 1).
 4. Fusionnez cette pull request : l'étiquette est créée, puis la fonction et le site sont déployés. Si la fonction ne répond pas

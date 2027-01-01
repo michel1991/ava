@@ -123,6 +123,10 @@ npm run test:stack          # contre une vraie installation d'essai, jamais la p
 npm run build               # dist/ (site) et dist-functions/ (fonction serveur : dashboard/ pour Supabase en ligne, api/ pour Kubernetes)
 ```
 
+## Contribuer
+
+Le début du message de commit (`fix:`, `feat:`, `feat!:`...) décide du numéro de version : voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 MIT : vous pouvez utiliser, modifier et redistribuer ce code librement.
