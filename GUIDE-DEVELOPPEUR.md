@@ -62,6 +62,7 @@ Les adresses en `@demo.local` visibles dans **Admin > Comptes** sont fictives : 
 
 - Créer un compte ou changer un mot de passe : il n'y a pas de vrais comptes.
 - Vérifier les règles d'accès de la base (RLS) et la fonction serveur : il faut Supabase.
+- Tenir le journal (**Admin > Journal**) : c'est la base qui l'écrit.
 - Partager les données : elles restent dans **ce** navigateur, à **cette** adresse. Si le port change (5174 au lieu de 5173), l'application
   paraît vide.
 
