@@ -172,8 +172,9 @@ L'organisation des dossiers est décrite dans le [README](README.md#organisation
 | Je veux changer... | Fichier |
 |---|---|
 | L'écran des véhicules ou des contrôles | `src/components/` |
-| L'écran des recettes, chauffeurs, incidents, comptes | `src/modules/<module>/ui/` |
+| L'écran des recettes, chauffeurs, incidents, comptes, tâches | `src/modules/<module>/ui/` |
 | Une règle sur les recettes (montant, délai, statut) | `src/modules/remittances/domain/` |
+| Qui doit agir sur quoi (page « À faire ») | `src/modules/tasks/domain/tasks.js` |
 | Un message d'erreur, le nom affiché d'un droit | `src/modules/shared/ui/messages.js` |
 | Le menu et la navigation | `src/App.jsx` et `src/modules/routes.jsx` |
 | Les zones à photographier | `src/lib/zones.js` |
