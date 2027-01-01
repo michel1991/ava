@@ -42,9 +42,10 @@ export default function Roles() {
             </div>
             <ErrorText>{error}</ErrorText>
             <div className="grid gap-4 md:grid-cols-2" aria-busy={busy}>
-              {PERMISSION_GROUPS.map(([group, permissions]) => (
-                <fieldset key={group} className="card grid content-start" disabled={busy}>
-                  <legend className="float-left mb-2 w-full text-lg font-bold">{group}</legend>
+              {PERMISSION_GROUPS.map(([group, permissions], i) => (
+                // No <legend>: Safari draws it across the top edge of the card.
+                <fieldset key={group} className="card grid content-start" disabled={busy} aria-labelledby={`permissions-${i}`}>
+                  <h2 id={`permissions-${i}`} className="mb-2 text-lg font-bold">{group}</h2>
                   {Object.entries(permissions).map(([permission, label]) => {
                     const users = held.has(permission) ? neededBy(permission) : []
                     return (
