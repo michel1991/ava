@@ -12,7 +12,8 @@ const allSql = () => ['schema.sql', 'remittances.sql', ...updates.map((f) => `up
 
 /** Why a script of supabase/updates could lose data or fail when "migrate" runs it again. */
 function updateProblems(name, text) {
-  const sql = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  // The body of a function is not run by the script. A `do $$` block is, so it stays checked.
+  const sql = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/create or replace function[^$;]+\$\$[\s\S]*?\$\$/gi, '')
   return [
     [!/^\d{4}-\d\d-\d\d-[a-z0-9-]+\.sql$/.test(name), 'name it YYYY-MM-DD-subject.sql'],
     [/\b(drop\s+(table|column|schema)|truncate|delete\s+from)\b/i.test(sql), 'it deletes data'],
@@ -99,10 +100,10 @@ it('a query is sent with the names of the database', async () => {
     get: (_, method) => (method === 'then' ? (done) => done({ data: [{ id: 'i', new_count: 2 }] }) : (...args) => (calls.push([method, ...args]), query)),
   })
   const { inspections } = openTables({ from: (name) => (calls.push(['from', name]), query) }, ({ data }) => data)
-  const rows = await inspections.list({ fields: ['id', 'newCount'], where: { vehicleId: 'v' }, newestBy: 'createdAt', limit: 5 })
+  const rows = await inspections.list({ fields: ['id', 'newCount'], where: { vehicleId: 'v' }, newestBy: 'createdAt', before: '2027-01-01', limit: 5 })
   expect(rows).toEqual([{ id: 'i', newCount: 2 }])
   expect(calls).toEqual([
-    ['from', 'inspections'], ['select', 'id,new_count'], ['eq', 'vehicle_id', 'v'], ['order', 'created_at', { ascending: false }], ['limit', 5],
+    ['from', 'inspections'], ['select', 'id,new_count'], ['eq', 'vehicle_id', 'v'], ['order', 'created_at', { ascending: false }], ['lt', 'created_at', '2027-01-01'], ['limit', 5],
   ])
 })
 
@@ -110,4 +111,14 @@ it('the scripts of supabase/updates keep the data and can run again', () => {
   expect(updates.flatMap((f) => updateProblems(f, readFileSync(`supabase/updates/${f}`, 'utf8')))).toEqual([])
   expect(updateProblems('2027-01-15-mileage.sql', 'alter table public.vehicles add column if not exists mileage integer;')).toEqual([])
   expect(updateProblems('mileage.sql', 'begin;\ndrop table public.vehicles;\ncreate table public.a (\n  id int\n);\ncommit;')).toHaveLength(4)
+  const purge = 'begin delete from public.a; end $$;'
+  expect(updateProblems('2027-01-15-purge.sql', `create or replace function public.purge() returns trigger language plpgsql as $$ ${purge}`)).toEqual([])
+  expect(updateProblems('2027-01-15-purge.sql', `do $$ ${purge}`)).toHaveLength(1)
+})
+
+it('the activity log only follows columns that exist', () => {
+  const tables = sqlTables()
+  const followed = [...allSql().matchAll(/create trigger log_activity after [a-z ]+ on public\.(\w+)\s+for each row execute function public\.log_activity\((.+?)\)/g)]
+  expect(followed.length).toBeGreaterThan(0)
+  for (const [, table, columns] of followed) expect(tables[table]).toEqual(expect.arrayContaining([...columns.matchAll(/'(\w+)'/g)].map((m) => m[1])))
 })

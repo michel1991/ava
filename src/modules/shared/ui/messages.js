@@ -5,7 +5,7 @@ const MESSAGES = {
   NOT_FOUND: 'Élément introuvable.',
   CONFLICT: 'Cet élément existe déjà.',
   NETWORK: 'Pas de connexion au serveur. Vérifiez le réseau et réessayez : votre saisie est conservée.',
-  NOT_INSTALLED: 'La base de données n’est pas à jour : exécutez supabase/remittances.sql.',
+  NOT_INSTALLED: 'La base de données n’est pas à jour : exécutez supabase/remittances.sql, puis les fichiers de supabase/updates/.',
   FUNCTION_MISSING: 'La fonction serveur « api » n’est pas déployée.',
   INVALID_AMOUNT: 'Le montant doit être un nombre entier de FCFA, supérieur à zéro.',
   INVALID_DATE: 'Cette date n’existe pas.',

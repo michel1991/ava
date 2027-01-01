@@ -130,7 +130,7 @@ function Shell({ user, route, ready, children }) {
     <>
       <header className="bg-taxi text-neutral-900">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <a href="#/" className="flex min-w-0 flex-1 items-center gap-2 text-2xl font-bold whitespace-nowrap" style={{ fontFamily: 'Barlow Condensed' }}>
+          <a href="#/" className="flex min-w-0 flex-1 items-center gap-2 text-lg font-bold min-[360px]:text-2xl whitespace-nowrap" style={{ fontFamily: 'Barlow Condensed' }}>
             <img src="./icon.svg" alt="" className="h-8 w-8 rounded-lg ring-2 ring-neutral-900" />
             Contrôle véhicule
           </a>

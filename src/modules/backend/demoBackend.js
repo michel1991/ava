@@ -207,6 +207,7 @@ export function demoBackend() {
       createAccount: async () => fail('DEMO_ONLY'),
       setPassword: async () => fail('DEMO_ONLY'),
     },
+    activity: { list: async (_options) => [] }, // written by the database, see ActivityLog.jsx
     drivers: {
       async list() {
         const a = await me()

@@ -160,6 +160,13 @@ check('others do not', (await dri.errors.list()).length === 0)
 const bad = await dri.sb.functions.invoke('api/nowhere', { body: {} })
 check('unknown route is a clean 404', bad.error?.context?.status === 404)
 
+// --- activity log
 await sup.sb.from('vehicles').delete().eq('id', vehicle.id)
+const deleted = (await admin.activity.list({ action: 'DELETE' })).find((e) => e.record.id === vehicle.id)
+check('a deletion says who did it', deleted?.actorId === sup.id && deleted?.record.plate === renamed.data.plate, deleted)
+check('a change of role is logged', (await admin.activity.list()).some((e) => e.record.userId === sup2.id && e.previous?.isActive === true && e.actorId === admin.id))
+check('the activity log is for the administrator', (await sup.activity.list()).length === 0)
+check('nobody deletes from it', await direct(admin, (s) => s.from('activity_log').delete().eq('id', deleted?.id ?? 0)))
+
 console.log(failures ? `\n${failures} failure(s)` : '\nAll checks passed')
 process.exit(failures ? 1 : 0)

@@ -83,6 +83,15 @@ export function supabaseBackend(sb) {
       setPassword: (userId, password) => call('accounts/set-password', { userId, password }),
     },
 
+    activity: {
+      /** @param {{ action?: string, before?: number, limit?: number }} [options] `before`: the last id already shown */
+      async list({ action, before, limit = 100 } = {}) {
+        const rows = await tables.activityLog.list({ where: action ? { action } : {}, newestBy: 'id', before, limit })
+        // `record` and `previous` hold columns of other tables.
+        return rows.map((r) => ({ ...r, record: renameKeys(r.record, toCamel), previous: renameKeys(r.previous, toCamel) }))
+      },
+    },
+
     drivers: {
       list: () => tables.drivers.list({ orderBy: ['fullName'] }),
       /** @param {Data<'drivers'>} driver */
