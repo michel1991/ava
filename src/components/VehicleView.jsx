@@ -49,6 +49,7 @@ export default function VehicleView({ id }) {
   const [list, setList] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>[]} */ ([]))
   const [err, setErr] = useState('')
   const [sure, setSure] = useState(false)
+  const [notDeleted, setNotDeleted] = useState(false)
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
@@ -67,8 +68,14 @@ export default function VehicleView({ id }) {
 
   async function remove() {
     if (!sure) return setSure(true)
-    await store.deleteVehicle(id)
-    location.hash = '#/'
+    try {
+      setNotDeleted(false)
+      await store.deleteVehicle(id)
+      location.hash = '#/'
+    } catch (e) {
+      reportError(e)
+      setNotDeleted(true)
+    }
   }
 
   return (
@@ -119,6 +126,7 @@ export default function VehicleView({ id }) {
             ))}
             {!list.length && <p className="text-neutral-500">Faites le premier contrôle : il servira de référence.</p>}
           </section>
+          {notDeleted && <p role="alert" className="font-semibold text-alert">Suppression impossible. Vérifiez la connexion et réessayez.</p>}
           {can('vehicle.manage') && <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
             {sure ? `Confirmer : supprimer le véhicule et ses ${list.length} contrôles` : 'Supprimer ce véhicule'}
           </button>}

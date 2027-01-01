@@ -12,6 +12,7 @@ const MESSAGES = {
   DATE_IN_FUTURE: 'La journée ne peut pas être dans le futur.',
   DATE_TOO_OLD: 'La journée de travail ne peut pas remonter à plus de 7 jours.',
   ALREADY_SENT: 'Cette recette a déjà été enregistrée lors du premier envoi, avec les informations d’avant votre correction. Ouvrez-la dans la liste des recettes. Si elle est fausse, demandez à l’administrateur de l’annuler, puis refaites la saisie.',
+  ALREADY_RECORDED: 'Déjà enregistré lors du premier envoi, avec les informations d’avant votre correction. Ouvrez la liste pour le retrouver.',
   DRIVER_NOT_FOUND: 'Ce chauffeur n’existe pas ou n’est plus actif.',
   NOT_YOUR_DRIVER: 'Ce chauffeur est rattaché à un autre superviseur.',
   SAME_PERSON: 'Une même personne ne peut pas remettre et recevoir la même recette.',

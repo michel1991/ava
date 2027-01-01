@@ -13,6 +13,7 @@ export default function InspectionView({ id }) {
   const [urls, setUrls] = useState({})
   const [big, setBig] = useState(null)
   const [sure, setSure] = useState(false)
+  const [notDeleted, setNotDeleted] = useState(false)
   const [err, setErr] = useState('')
 
   useEffect(() => {
@@ -37,8 +38,14 @@ export default function InspectionView({ id }) {
   const back = `#/v/${i.vehicleId}`
   async function remove() {
     if (!sure) return setSure(true)
-    await store.deleteInspection(i)
-    location.hash = back
+    try {
+      setNotDeleted(false)
+      await store.deleteInspection(i)
+      location.hash = back
+    } catch (e) {
+      reportError(e)
+      setNotDeleted(true)
+    }
   }
 
   return (
@@ -107,6 +114,7 @@ export default function InspectionView({ id }) {
           })}
         </div>
       </div>
+      {notDeleted && <p role="alert" className="font-semibold text-alert">Suppression impossible. Vérifiez la connexion et réessayez.</p>}
       {can('inspection.delete') && <button className="btn btn-danger justify-self-start" onClick={remove} onBlur={() => setSure(false)}>
         {sure ? 'Confirmer la suppression' : 'Supprimer ce contrôle'}
       </button>}

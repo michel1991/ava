@@ -150,6 +150,8 @@ await dri.sb.from('incidents').update({ status: 'RESOLVED', resolution: 'x' }).e
 check('driver cannot close it', (await dri.incidents.list())[0].status === 'OPEN')
 await sup.incidents.resolve(incidentId, 'Pneu remplacé')
 check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.startsWith('sup'))
+await refuses('nobody rewrites the explanation afterwards', admin.incidents.resolve(incidentId, 'Autre texte'), 'INCIDENT_IS_CLOSED')
+await dri.incidents.report(incident, [jpeg(5)]).then(() => check('the same incident under the same id, with another photo', false), (e) => check('an incident sent again is not recorded twice', e.code === 'ALREADY_RECORDED', e.code))
 
 // --- error log
 await dri.errors.report({ source: 'client', code: 'TEST', message: `test ${tag}`, stack: 'at x', route: '#/', context: { a: 1 }, userAgent: 'node', requestId: null })

@@ -2,6 +2,7 @@ import { VERSION } from '../../version.js'
 import { uuid } from '../../lib/uuid.js'
 import { AppError } from '../shared/errors.js'
 import { openTables, renameKeys, toCamel } from '../shared/database.js'
+import { insertOnce, photoSender } from '../shared/resend.js'
 import { BUCKETS } from '../shared/schema.js'
 
 // PostgREST says "I do not know this table": the site is newer than the database.
@@ -45,6 +46,9 @@ export function supabaseBackend(sb) {
     const rows = ok(await sb.storage.from(bucket).createSignedUrls(list, 3600))
     return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
   }
+
+  const sendIncidentPhoto = photoSender(async (path, blob) =>
+    ok(await sb.storage.from(BUCKETS.incidents).upload(path, blob, { contentType: 'image/jpeg' })))
 
   return {
     async me() {
@@ -100,13 +104,12 @@ export function supabaseBackend(sb) {
       /** @param {Data<'incidents'>} incident @param {Blob[]} blobs */
       async report({ id, ...incident }, blobs) {
         const me = await uid()
-        const photos = blobs.map((_, i) => `${me}/${id}/${i + 1}.jpg`)
-        for (const [i, blob] of blobs.entries()) {
-          const { error } = await sb.storage.from(BUCKETS.incidents).upload(photos[i], blob, { contentType: 'image/jpeg' })
-          // Already there: an earlier attempt was cut after the upload.
-          if (error && String(error.statusCode) !== '409') ok({ error })
-        }
-        await tables.incidents.insert({ id, ...incident, photos })
+        const photos = []
+        for (const [i, blob] of blobs.entries()) photos.push(await sendIncidentPhoto(`${me}/${id}`, i + 1, blob))
+        await insertOnce({ id, ...incident, photos }, ['kind', 'vehicleId', 'description', 'photos'], {
+          insert: (row) => tables.incidents.insert(row),
+          find: (key) => tables.incidents.get({ id: key }),
+        })
       },
       resolve: (id, resolution) => tables.incidents.update({ id }, { status: 'RESOLVED', resolution }),
       photoUrls: signedUrls(BUCKETS.incidents),
