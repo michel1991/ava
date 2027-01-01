@@ -10,15 +10,18 @@ export default function Camera({ ghost, title, tip, onShot, onClose }) {
 
   useEffect(() => {
     let stream
+    let closed = false
     navigator.mediaDevices
       ?.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
       .then((s) => {
         stream = s
+        if (closed) return stop() // fermé avant l'accord de la personne
         if (video.current) video.current.srcObject = s
       })
       .catch(() => setErr('Caméra indisponible. Utilisez « Choisir une photo ».'))
     if (!navigator.mediaDevices) setErr('Caméra indisponible. Utilisez « Choisir une photo ».')
-    return () => stream?.getTracks().forEach((t) => t.stop())
+    const stop = () => stream?.getTracks().forEach((t) => t.stop())
+    return () => ((closed = true), stop())
   }, [])
 
   function shoot() {
