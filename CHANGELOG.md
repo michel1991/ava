@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.2](https://github.com/michel1991/ava/compare/v2.2.1...v2.2.2) (2027-01-01)
+
+
+### Corrections
+
+* corrige quatre défauts des écrans de contrôle ([#17](https://github.com/michel1991/ava/issues/17)) ([d9ecc04](https://github.com/michel1991/ava/commit/d9ecc04e49531ceb146c55c825b06d5bb72b9412))
+
 ## [2.2.1](https://github.com/michel1991/ava/compare/v2.2.0...v2.2.1) (2027-01-01)
 
 
