@@ -123,6 +123,7 @@ Aucun autre type n'est accepté.
 
 - **Le plus grand changement l'emporte.** Trois `fix:` et un `feat:` en attente donnent une seule version : 2.1.0.
 - **Un commit sans version n'est pas perdu.** Son code part en production avec la version suivante.
+  Pour ne pas attendre : [deploy/WORKFLOWS.md](deploy/WORKFLOWS.md#publier-un-changement-qui-ne-crée-pas-de-version).
 - Le message `Revert "..."` proposé par Git et GitHub
   ne crée pas de version : renommez-le.
 
@@ -343,4 +344,5 @@ Ne modifiez pas le numéro à la main dans `package.json` ou `src/version.js`, e
    L'étape `deploy` est « skipped », c'est normal.
 2. Vous fusionnez cette pull request, sans changer son titre : l'étiquette est créée et `deploy` met la version en ligne.
 
+Le détail des workflows, et que faire si `deploy` échoue : [deploy/WORKFLOWS.md](deploy/WORKFLOWS.md).
 Réglages et étapes manuelles : [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md).

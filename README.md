@@ -63,6 +63,8 @@ npm run dev
 
 Les deux guides expliquent aussi le retour à la version 1. Aucune donnée n'est supprimée dans ce cas.
 
+Pour publier une version, relancer une mise en ligne qui a échoué ou comprendre les fichiers de `.github/workflows/` : [deploy/WORKFLOWS.md](deploy/WORKFLOWS.md).
+
 ### Installer sur les téléphones
 
 Ouvrez l'adresse du site, connectez-vous, puis :
