@@ -84,9 +84,9 @@ export function supabaseBackend(sb) {
     },
 
     activity: {
-      /** @param {{ action?: string }} [options] */
-      async list({ action } = {}) {
-        const rows = await tables.activityLog.list({ where: action ? { action } : {}, newestBy: 'id', limit: 200 })
+      /** @param {{ action?: string, before?: number, limit?: number }} [options] `before`: the last id already shown */
+      async list({ action, before, limit = 100 } = {}) {
+        const rows = await tables.activityLog.list({ where: action ? { action } : {}, newestBy: 'id', before, limit })
         // `record` and `previous` hold columns of other tables.
         return rows.map((r) => ({ ...r, record: renameKeys(r.record, toCamel), previous: renameKeys(r.previous, toCamel) }))
       },

@@ -100,10 +100,10 @@ it('a query is sent with the names of the database', async () => {
     get: (_, method) => (method === 'then' ? (done) => done({ data: [{ id: 'i', new_count: 2 }] }) : (...args) => (calls.push([method, ...args]), query)),
   })
   const { inspections } = openTables({ from: (name) => (calls.push(['from', name]), query) }, ({ data }) => data)
-  const rows = await inspections.list({ fields: ['id', 'newCount'], where: { vehicleId: 'v' }, newestBy: 'createdAt', limit: 5 })
+  const rows = await inspections.list({ fields: ['id', 'newCount'], where: { vehicleId: 'v' }, newestBy: 'createdAt', before: '2027-01-01', limit: 5 })
   expect(rows).toEqual([{ id: 'i', newCount: 2 }])
   expect(calls).toEqual([
-    ['from', 'inspections'], ['select', 'id,new_count'], ['eq', 'vehicle_id', 'v'], ['order', 'created_at', { ascending: false }], ['limit', 5],
+    ['from', 'inspections'], ['select', 'id,new_count'], ['eq', 'vehicle_id', 'v'], ['order', 'created_at', { ascending: false }], ['lt', 'created_at', '2027-01-01'], ['limit', 5],
   ])
 })
 
