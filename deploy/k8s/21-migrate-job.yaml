@@ -23,7 +23,7 @@ spec:
               set -euo pipefail
               q() { psql -h db -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
               # Auth and Storage create their own tables at start-up: wait for the last ones we rely on.
-              for i in $(seq 1 90); do
+              for i in $(seq 1 600); do
                 ready=$(q -Atc "select (to_regclass('auth.users') is not null) and exists (select 1 from information_schema.columns
                   where table_schema = 'storage' and table_name = 'buckets' and column_name = 'allowed_mime_types')" 2>/dev/null || true)
                 [ "$ready" = t ] && break

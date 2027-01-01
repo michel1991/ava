@@ -44,8 +44,10 @@ spec:
             - { name: REGION, value: local }
             - { name: FILE_SIZE_LIMIT, value: "10485760" }
             - { name: ENABLE_IMAGE_TRANSFORMATION, value: "false" }
-          readinessProbe: { httpGet: { path: /status, port: http }, periodSeconds: 5 }
-          livenessProbe: { httpGet: { path: /status, port: http }, periodSeconds: 20, initialDelaySeconds: 60 }
+          # A slow machine can take minutes to start: only the startup probe waits, the others begin after it.
+          startupProbe: { httpGet: { path: /status, port: http }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 240 }
+          readinessProbe: { httpGet: { path: /status, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { httpGet: { path: /status, port: http }, periodSeconds: 20, timeoutSeconds: 10, failureThreshold: 6 }
           # Enough for the photos of the app (about 250 KB each). If this pod restarts, write 192Mi on both lines.
           resources:
             requests: { cpu: 20m, memory: 128Mi }

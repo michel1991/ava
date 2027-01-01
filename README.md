@@ -59,6 +59,7 @@ npm run dev
 | Environnement | Guide |
 |---|---|
 | Local, sur votre cluster kubeadm, avec Supabase dans le cluster | [deploy/DEPLOIEMENT-KUBERNETES.md](deploy/DEPLOIEMENT-KUBERNETES.md) |
+| Le même cluster, au quotidien : nouvelle version, peu de mémoire, arrêt, retour arrière | [deploy/EXPLOITATION-KUBERNETES.md](deploy/EXPLOITATION-KUBERNETES.md) |
 | Production, sur Cloudflare Workers et Supabase en ligne | [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md) |
 
 Les deux guides expliquent aussi le retour à la version 1. Aucune donnée n'est supprimée dans ce cas.

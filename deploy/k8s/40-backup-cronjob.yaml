@@ -8,6 +8,7 @@ metadata:
   namespace: vehicle-control
 spec:
   schedule: "0 2 * * *"
+  suspend: false              # a full stop sets it to true (deploy/EXPLOITATION-KUBERNETES.md); applying this file turns it back on
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
