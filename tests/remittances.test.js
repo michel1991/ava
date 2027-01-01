@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { discrepancy, isOverdue } from '../src/modules/remittances/domain/remittance.js'
+import { PERMISSIONS } from '../src/modules/access/domain/permissions.js'
+import { discrepancy, isOverdue, mayCancel } from '../src/modules/remittances/domain/remittance.js'
 import { ID, jpeg, NOW, person, sendCommand, world } from './support.js'
 
 const code = (p) => p.then(() => 'NO_ERROR', (e) => e.code ?? e.message)
@@ -104,13 +105,42 @@ describe('receive', () => {
 })
 
 describe('cancel', () => {
-  it('needs a reason, works only while SENT', async () => {
+  it('needs a reason, and closes a sent remittance', async () => {
     const w = world()
     await w.send('sup', sendCommand())
     expect(await code(w.cancel('sup', { id: ID, reason: 'x' }))).toBe('FORBIDDEN')
     expect(await code(w.cancel('adm', { id: ID, reason: '  ' }))).toBe('REASON_REQUIRED')
     expect((await w.cancel('adm', { id: ID, reason: 'Montant faux' })).status).toBe('CANCELLED')
     expect(await code(w.receive('tre', { id: ID, receivedAmount: 25000, photo: jpeg() }))).toBe('ALREADY_PROCESSED')
+    expect(await code(w.cancel('adm', { id: ID, reason: 'encore', status: 'CANCELLED' }))).toBe('ALREADY_PROCESSED')
+  })
+
+  const everything = { permissions: PERMISSIONS }
+  const received = async () => {
+    const w = world({ people: [person('sup', 'SUPERVISOR', everything), person('tre', 'TREASURER', everything), person('adm', 'ADMIN')] })
+    await w.send('sup', sendCommand())
+    return { ...w, before: await w.receive('tre', { id: ID, receivedAmount: 20000, comment: 'Il manque 5 000', photo: jpeg() }) }
+  }
+  const command = { id: ID, reason: 'Mauvaise recette', status: 'RECEIVED' }
+  it('keeps what the treasurer counted when a received remittance is cancelled', async () => {
+    const w = await received()
+    expect(await code(w.cancel('adm', { ...command, reason: '' }))).toBe('REASON_REQUIRED')
+    const r = await w.cancel('adm', command)
+    expect(r).toEqual({
+      ...w.before, status: 'CANCELLED', cancelledBy: 'adm', cancelledByName: 'adm', cancelReason: 'Mauvaise recette', cancelledAt: NOW.toISOString(),
+    })
+    expect(discrepancy(r)).toBe(0)
+  })
+  it.each(['sup', 'tre'])('is refused to %s, who held the cash, even with every permission', async (who) => {
+    const w = await received()
+    expect(mayCancel(w.before, { ...person(who, 'ADMIN') })).toBe('SOMEONE_ELSE')
+    expect(await code(w.cancel(who, command))).toBe('HANDLER_CANNOT_CANCEL')
+    expect(w.rows.get(ID).status).toBe('RECEIVED')
+  })
+  it('asks to look again when the remittance was received in the meantime', async () => {
+    const w = await received()
+    expect(await code(w.cancel('adm', { ...command, status: 'SENT' }))).toBe('ALREADY_PROCESSED')
+    expect(await code(w.cancel('adm', { id: ID, reason: 'x' }))).toBe('ALREADY_PROCESSED') // version 2.4 of the site
   })
 })
 

@@ -19,6 +19,7 @@ fonctionne, lisez plutôt [FONCTIONNEMENT.md](../FONCTIONNEMENT.md).
 | [0012](0012-a-faire-et-notifications-sans-realtime.md) | « À faire » toutes les 5 minutes, sans Realtime ; notifications plus tard | 2027-01-01 | Acceptée |
 | [0013](0013-relance-des-notifications.md) | Notifications mises en file, avec relances limitées | 2027-01-01 | **Reportée** |
 | [0014](0014-journal-ecrit-par-la-base.md) | Un journal des suppressions et des droits, écrit par la base | 2027-01-01 | Acceptée |
+| [0015](0015-annuler-une-recette-receptionnee.md) | Une recette réceptionnée s'annule par une troisième personne | 2027-01-02 | Acceptée |
 
 Les fiches 0001 à 0011 ont été écrites après coup, le 2027-01-01, à partir des échanges du projet et du code.
 

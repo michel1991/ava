@@ -120,10 +120,10 @@ export function demoBackend() {
         await event(r, null, r.supervisorId, r.supervisorName)
         return r
       },
-      async saveIfSent(r) {
-        if ((await get('remittances', r.id))?.status !== 'SENT') return null
+      async saveIf(status, r) {
+        if ((await get('remittances', r.id))?.status !== status) return null
         await put('remittances', r.id, r)
-        await event(r, 'SENT', r.treasurerId ?? r.cancelledBy, r.treasurerName ?? r.cancelledByName)
+        await event(r, status, r.cancelledBy ?? r.treasurerId, r.cancelledByName ?? r.treasurerName)
         return r
       },
     },
@@ -222,9 +222,9 @@ export function demoBackend() {
       },
     },
     remittances: {
-      /** @param {{ status?: string, limit?: number }} [options] */
+      /** @param {{ status?: string[], limit?: number }} [options] */
       list: async ({ status, limit = 100 } = {}) =>
-        (await visibleRemittances()).filter((r) => !status || r.status === status).sort(newest('signedAt')).slice(0, limit),
+        (await visibleRemittances()).filter((r) => !status || status.includes(r.status)).sort(newest('signedAt')).slice(0, limit),
       get: async (id) => (await visibleRemittances()).find((r) => r.id === id) ?? null,
       events: async (id) => (await all('events')).filter((e) => e.remittanceId === id).sort((a, b) => (a.occurredAt > b.occurredAt ? 1 : -1)),
       fileUrls,

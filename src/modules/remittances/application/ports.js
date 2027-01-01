@@ -7,8 +7,8 @@
  * @typedef {Object} RemittanceRepository
  * @property {(id: string) => Promise<Remittance|null>} findById
  * @property {(remittance: Partial<Remittance>) => Promise<Remittance>} insert  Throws AppError('CONFLICT') if the id exists.
- * @property {(remittance: Partial<Remittance>) => Promise<Remittance|null>} saveIfSent
- *   Writes the new state only if the stored one is still SENT; returns null otherwise (someone was faster).
+ * @property {(status: string, remittance: Partial<Remittance>) => Promise<Remittance|null>} saveIf
+ *   Writes the new state only if the stored status is still `status`; returns null otherwise (someone was faster).
  */
 
 /**

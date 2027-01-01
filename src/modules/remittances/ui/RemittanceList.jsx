@@ -7,23 +7,24 @@ import { useLoad } from '../../shared/ui/hooks.js'
 import { STATUS_LABELS, StatusPill } from './StatusPill.jsx'
 
 const PAGE = 50
+const FILTERS = [['Non annulées', ['SENT', 'RECEIVED']], ...Object.entries(STATUS_LABELS).map(([key, label]) => [label, [key]])]
 
 export default function RemittanceList() {
   const can = useCan()
-  const [status, setStatus] = useState(null)
+  const [filter, setFilter] = useState(0)
   const [limit, setLimit] = useState(PAGE)
-  const state = useLoad(() => backend.remittances.list({ status, limit }), [status, limit])
+  const state = useLoad(() => backend.remittances.list({ status: FILTERS[filter][1], limit }), [filter, limit])
   return (
     <Page title="Recettes" action={can('remittance.send') && <a href="#/remittances/new" className="btn btn-main w-full sm:w-auto">Nouvelle recette</a>}>
       <div className="chips" role="group" aria-label="Filtrer par statut">
-        {[[null, 'Toutes'], ...Object.entries(STATUS_LABELS)].map(([key, label]) => (
-          <button key={label} className="chip" aria-pressed={status === key} onClick={() => (setStatus(key), setLimit(PAGE))}>{label}</button>
+        {FILTERS.map(([label], i) => (
+          <button key={label} className="chip" aria-pressed={filter === i} onClick={() => (setFilter(i), setLimit(PAGE))}>{label}</button>
         ))}
       </div>
       <Async state={state}>
         {(rows) => (
           <>
-            {!rows.length && <Empty>{status ? 'Aucune recette avec ce statut.' : 'Aucune recette pour le moment.'}</Empty>}
+            {!rows.length && <Empty>{filter ? 'Aucune recette avec ce statut.' : 'Aucune recette pour le moment.'}</Empty>}
             <ul className="grid gap-2">
               {rows.map((r) => (
                 <li key={r.id}>

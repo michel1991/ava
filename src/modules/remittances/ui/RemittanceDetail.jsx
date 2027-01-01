@@ -5,9 +5,10 @@ import { backend } from '../../backend/index.js'
 import { useCan, useSession } from '../../access/ui/session.jsx'
 import { Async, day, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
+import { messageFor } from '../../shared/ui/messages.js'
 import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
-import { CONSENT, STATUS } from '../domain/remittance.js'
+import { CONSENT, mayCancel, STATUS } from '../domain/remittance.js'
 import ReceiveCheck from './ReceiveCheck.jsx'
 import { STATUS_LABELS, StatusPill } from './StatusPill.jsx'
 
@@ -57,7 +58,7 @@ export default function RemittanceDetail({ id }) {
                     <figcaption className="muted">« {CONSENT} », signé par {r.driverName}</figcaption>
                   </figure>
                 </Side>
-                {r.status === STATUS.RECEIVED && (
+                {r.receivedAt && (
                   <Side title="Réception par le trésorier" who={r.treasurerName} at={r.receivedAt} amount={r.receivedAmount} photo={urls[r.receiptPhoto]} onZoom={setZoom}>
                     {r.comment && <p className="whitespace-pre-line break-words">{r.comment}</p>}
                   </Side>
@@ -70,7 +71,8 @@ export default function RemittanceDetail({ id }) {
                   </section>
                 )}
                 {r.status === STATUS.SENT && can('remittance.receive') && me.id !== r.supervisorId && <Receive remittance={r} onDone={onDone} />}
-                {r.status === STATUS.SENT && can('remittance.cancel') && <Cancel remittance={r} onDone={onDone} />}
+                {mayCancel(r, me) === 'YES' && <Cancel remittance={r} onDone={onDone} />}
+                {mayCancel(r, me) === 'SOMEONE_ELSE' && <p className="muted">{messageFor({ code: 'HANDLER_CANNOT_CANCEL' })}</p>}
               </div>
               {events?.length > 0 && (
                 <section className="card grid gap-2">
@@ -156,14 +158,14 @@ function Cancel({ remittance, onDone }) {
   const submit = (e) => {
     e.preventDefault()
     run(async () => {
-      await backend.remittances.cancel({ id: remittance.id, reason })
+      await backend.remittances.cancel({ id: remittance.id, reason, status: remittance.status })
       await onDone()
     })
   }
   return (
     <form className="card grid content-start gap-3" onSubmit={submit}>
       <h2 className="text-xl font-bold">Annuler cette recette</h2>
-      <p className="muted">C’est définitif. Le superviseur devra refaire la saisie et la signature.</p>
+      <p className="muted">C’est définitif. Le superviseur devra refaire la saisie et la signature{remittance.status === STATUS.RECEIVED && ', puis le trésorier la réception'}.</p>
       <label className="label">Motif
         <textarea className="field py-2" rows="3" maxLength={1000} required value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>

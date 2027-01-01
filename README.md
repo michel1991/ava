@@ -18,7 +18,7 @@ dégâts sur la carrosserie et signale en rouge ceux qui n'étaient pas là au c
 4. L'**administrateur** voit tout. Il coche ce que chaque rôle peut faire, crée d'autres rôles et gère les comptes.
 
 Une règle ne se règle pas : la personne qui envoie une recette ne peut jamais la réceptionner elle-même. Une recette
-réceptionnée ne se modifie plus, et chaque action est gardée dans un journal.
+réceptionnée ne se modifie plus : seule une troisième personne peut l'annuler, avec un motif. Chaque action est gardée dans un journal.
 
 Par défaut l'administrateur consulte, mais n'envoie pas et ne réceptionne pas. Il peut se donner ces droits dans **Admin > Rôles et droits**.
 
