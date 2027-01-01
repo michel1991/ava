@@ -1,5 +1,6 @@
 # A temporary pod on the data node. It receives the compiled version from your terminal and writes it at the right
 # place, so there is nothing to copy on the node by hand. Commands: deploy/EXPLOITATION-KUBERNETES.md. Delete it afterwards.
+# It also gives access to the backups, to copy or restore them without opening a session on the node.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -17,8 +18,14 @@ spec:
       volumeMounts:
         - { name: releases, mountPath: /load/releases }
         - { name: source, mountPath: /load/source }
+        - { name: files, mountPath: /load/files }                        # photos, for a restore only
+        - { name: backups, mountPath: /load/backups, readOnly: true }
   volumes:
     - name: releases
       hostPath: { path: /var/lib/vehicle-control/releases, type: DirectoryOrCreate }
     - name: source
       hostPath: { path: /srv/vehicle-control, type: DirectoryOrCreate }
+    - name: files
+      hostPath: { path: /var/lib/vehicle-control/files, type: DirectoryOrCreate }
+    - name: backups
+      hostPath: { path: /var/lib/vehicle-control/backups, type: DirectoryOrCreate }

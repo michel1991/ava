@@ -119,20 +119,47 @@ kubectl apply -f deploy/k8s/
 Une sauvegarde de la base et des photos se fait chaque nuit à 02:00 UTC. Elle est gardée 14 jours dans
 `/var/lib/vehicle-control/backups` sur le nœud. **Copiez ce dossier ailleurs régulièrement** : il est sur le même disque que la base.
 
-Sauvegarde immédiate : `kubectl -n vehicle-control create job backup-now --from=cronjob/backup`
+Sauvegarde immédiate : [étape 3 du guide](EXPLOITATION-KUBERNETES.md#étape-3-sauvegarder).
 
-Restauration, sur le nœud étiqueté. **Elle remplace les données actuelles**, faites donc d'abord une sauvegarde immédiate :
+Les commandes suivantes se lancent là où `kubectl` fonctionne, à la racine du projet. Tout se décompresse dans un conteneur : vous n'avez ni `tar` à installer, ni session
+à ouvrir sur le nœud. Ouvrez d'abord l'accès aux sauvegardes et choisissez-en une :
 
 ```bash
-B=/var/lib/vehicle-control/backups/20261227-020000        # la sauvegarde choisie, sans extension
+kubectl apply -f deploy/chargement/load-pod.yaml
+kubectl -n vehicle-control wait --for=condition=Ready pod/load --timeout=300s
+kubectl -n vehicle-control exec load -- ls /load/backups
+
+B=20261227-020000        # la sauvegarde choisie, sans extension
+```
+
+**Copier une sauvegarde sur votre machine :**
+
+```bash
+kubectl -n vehicle-control exec load -- cat /load/backups/$B.dump > $B.dump
+kubectl -n vehicle-control exec load -- cat /load/backups/$B.files.tgz > $B.files.tgz
+kubectl -n vehicle-control delete pod load
+```
+
+**Restaurer. Cela remplace les données actuelles** : faites donc d'abord une sauvegarde immédiate. Collez tout le bloc, parenthèses comprises :
+il s'arrête à la première erreur.
+
+```bash
+(
+set -e -o pipefail
+kubectl -n vehicle-control exec load -- ls /load/backups/$B.dump /load/backups/$B.files.tgz
 kubectl -n vehicle-control scale deployment auth rest storage functions --replicas=0
-kubectl -n vehicle-control exec -i db-0 -c postgres -- \
-  pg_restore -U supabase_admin -h localhost -d postgres --clean --if-exists --single-transaction < $B.dump
-tar xzf $B.files.tgz -C /var/lib/vehicle-control/files
+kubectl -n vehicle-control wait --for=delete pod -l 'app in (auth,rest,storage,functions)' --timeout=3m
+kubectl -n vehicle-control exec load -- cat /load/backups/$B.dump | kubectl -n vehicle-control exec -i db-0 -c postgres -- \
+  pg_restore -U supabase_admin -h localhost -d postgres --clean --if-exists --single-transaction
+kubectl -n vehicle-control exec load -- tar xzf /load/backups/$B.files.tgz -C /load/files
 # Obligatoire : la restauration rouvre des droits trop larges, « migrate » remet les droits exacts.
 kubectl -n vehicle-control scale deployment auth rest storage functions --replicas=1
-kubectl -n vehicle-control delete job migrate
+kubectl -n vehicle-control delete job migrate --ignore-not-found
 kubectl apply -f deploy/k8s/21-migrate-job.yaml
+kubectl -n vehicle-control wait --for=condition=complete job/migrate --timeout=20m
+kubectl -n vehicle-control delete pod load
+echo "Restauration terminée"
+)
 ```
 
 ## 7. Tout supprimer
