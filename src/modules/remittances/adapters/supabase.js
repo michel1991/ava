@@ -1,5 +1,6 @@
 import { fail } from '../../shared/errors.js'
 import { openTables } from '../../shared/database.js'
+import { BUCKETS } from '../../shared/schema.js'
 import { unwrap } from '../../shared/supabase.js'
 
 // Server-side adapters. `db` is a Supabase client holding the service key: never import this from the UI.
@@ -16,7 +17,7 @@ export const supabaseRepository = (db, { remittances } = openTables(db, unwrap))
 })
 
 /** @returns {import('../application/ports.js').EvidenceStore} */
-export const supabaseEvidence = (db, bucket = 'remittances') => ({
+export const supabaseEvidence = (db, bucket = BUCKETS.remittances) => ({
   async put(path, file) {
     const contentType = path.endsWith('.png') ? 'image/png' : 'image/jpeg'
     unwrap(await db.storage.from(bucket).upload(path, await file.arrayBuffer(), { contentType }))

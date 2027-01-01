@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { openTables, translator } from '../src/modules/shared/database.js'
-import { TABLES } from '../src/modules/shared/schema.js'
+import { BUCKETS, TABLES } from '../src/modules/shared/schema.js'
 
 // A name changed in one place and forgotten in another must fail here, not in front of a user.
 
@@ -30,6 +30,13 @@ it('schema.js lists exactly the tables and columns of the SQL files', () => {
   expect(Object.fromEntries(described)).toEqual(Object.fromEntries(real))
 })
 
+it('the folders of schema.js are those of the SQL files, and are not named elsewhere', () => {
+  const sql = ['schema', 'remittances'].map((f) => readFileSync(`supabase/${f}.sql`, 'utf8')).join('\n')
+  const created = [...sql.matchAll(/insert into storage\.buckets [^;]+;/g)].flatMap(([s]) => [...s.matchAll(/\('(\w+)', '\w+'/g)].map((m) => m[1]))
+  expect(Object.values(BUCKETS).sort()).toEqual(created.sort())
+  expect(sources.filter((f) => /storage\s*\.from\(['"`]|signedUrls\(['"`]|bucket = ['"`]/.test(code(f)))).toEqual([])
+})
+
 it('only shared/database.js queries the tables', () => {
   const found = sources.filter((f) => !f.endsWith('shared/database.js') && /(?<!storage|Array)\s*\.from\(/.test(code(f)))
   expect(found).toEqual([])
@@ -51,7 +58,7 @@ it('every name used in the code exists in schema.js', { timeout: 60_000 }, () =>
     if (!output) throw e
   }
   // The project is not written in TypeScript: only unknown names count, not the other remarks.
-  expect(output.split('\n').filter((l) => /error TS(2339|2551|2353|2559|2561|2820)|error TS2322: Type '"/.test(l))).toEqual([])
+  expect(output.split('\n').filter((l) => /error TS(2339|2551|2353|2559|2561|2820)|error TS(2322: T|2345: Argument of t)ype '"/.test(l))).toEqual([])
 })
 
 describe('the translation', () => {
