@@ -12,6 +12,16 @@ export async function shareNotice(text, nav = navigator) {
   }
 }
 
+/** False over http, where browsers have no clipboard, or when it is refused. */
+export const copyNotice = async (text, nav = navigator) => {
+  try {
+    await nav.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Used without a share sheet. These links also work over http, unlike the clipboard. */
 export const noticeLinks = (subject, text) => [
   ['WhatsApp', `https://wa.me/?text=${encodeURIComponent(text)}`],

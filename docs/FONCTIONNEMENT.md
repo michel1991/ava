@@ -149,7 +149,7 @@ L'application ne prévient personne toute seule. Après l'envoi d'un incident ou
 - Le bouton ouvre le partage du téléphone (WhatsApp, SMS, e-mail...) avec un message déjà écrit et l'adresse de la fiche. La personne choisit le destinataire.
 - L'encadré est montré à la personne qui a déclaré l'incident ou envoyé la recette, tant que la fiche est à traiter.
 - Le montant d'une recette n'est **jamais** dans le message. La plaque du véhicule y est, pour un incident. Ouvrir l'adresse demande un compte qui a le droit de voir la fiche.
-- Sans partage dans le navigateur (certains ordinateurs, ou une adresse en `http://`), deux liens le remplacent : **WhatsApp** et **E-mail**.
+- Sans partage dans le navigateur (certains ordinateurs, ou une adresse en `http://`), trois boutons le remplacent : **WhatsApp**, **E-mail** et **Copier le message**. Le message est aussi affiché, pour le copier à la main.
 - L'application ne sait pas si le message est vraiment parti.
 
 Code : `src/modules/shared/ui/NotifyBanner.jsx` et `notice.js`

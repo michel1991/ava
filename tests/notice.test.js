@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { noticeFor, noticeLinks, shareNotice } from '../src/modules/shared/ui/notice.js'
+import { copyNotice, noticeFor, noticeLinks, shareNotice } from '../src/modules/shared/ui/notice.js'
 
 const failing = (name) => ({ share: () => Promise.reject(Object.assign(new Error(), { name })) })
 
@@ -16,6 +16,11 @@ test('the links replace a share sheet that is missing or broken, not one that wa
   expect(await shareNotice('x', {})).toBe(false)
   expect(await shareNotice('x', failing('NotAllowedError'))).toBe(false)
   expect(await shareNotice('x', failing('AbortError'))).toBe(true)
+})
+test('a copy is only announced when the browser made it', async () => {
+  expect(await copyNotice('x', { clipboard: { writeText: async () => {} } })).toBe(true)
+  expect(await copyNotice('x', {})).toBe(false) // http
+  expect(await copyNotice('x', { clipboard: { writeText: () => Promise.reject(new Error()) } })).toBe(false)
 })
 test('the links keep the # of the address and the line break', () => {
   for (const [, href] of noticeLinks('Sujet & co', 'a\nhttps://appli.test/#/incidents/1')) {
