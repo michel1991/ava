@@ -15,7 +15,12 @@
   </head>
   <body>
     <div id="root"></div>
-    <script src="./config.js"></script>
+    <!-- Affiché quand config.js ne répond pas : src/main.jsx ne démarre alors pas l'appli. -->
+    <div id="offline" role="alert" hidden style="padding: 24px; font-family: Barlow, sans-serif">
+      <p style="margin: 0 0 16px">Pas de connexion au serveur. Vérifiez le réseau, puis réessayez.</p>
+      <button class="btn" onclick="location.reload()">Réessayer</button>
+    </div>
+    <script src="./config.js" onerror="document.getElementById('offline').hidden = false"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
