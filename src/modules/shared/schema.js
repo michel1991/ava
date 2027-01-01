@@ -38,3 +38,6 @@ export const TABLES = {
     ...COMMON, 'source', 'code', 'message', 'stack', 'route', 'context', 'appVersion', 'userAgent', 'requestId', 'userId', 'resolvedAt',
   ]),
 }
+
+/** Folders of the private files (Supabase Storage), by the table whose files they hold. */
+export const BUCKETS = { inspections: 'photos', remittances: 'remittances', incidents: 'incidents' }

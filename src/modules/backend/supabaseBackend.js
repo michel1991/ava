@@ -2,6 +2,7 @@ import { VERSION } from '../../version.js'
 import { uuid } from '../../lib/uuid.js'
 import { AppError } from '../shared/errors.js'
 import { openTables, renameKeys, toCamel } from '../shared/database.js'
+import { BUCKETS } from '../shared/schema.js'
 
 // PostgREST says "I do not know this table": the site is newer than the database.
 const MISSING_TABLE = ['PGRST205', '42P01']
@@ -88,7 +89,7 @@ export function supabaseBackend(sb) {
         tables.remittances.list({ where: status ? { status } : {}, newestBy: 'signedAt', limit }),
       get: (id) => tables.remittances.get({ id }),
       events: (remittanceId) => tables.remittanceEvents.list({ where: { remittanceId }, orderBy: ['id'] }),
-      fileUrls: signedUrls('remittances'),
+      fileUrls: signedUrls(BUCKETS.remittances),
       send: ({ photo, signature, ...command }) => call('remittances/send', command, { photo, signature }),
       receive: ({ photo, ...command }) => call('remittances/receive', command, { photo }),
       cancel: (command) => call('remittances/cancel', command),
@@ -101,14 +102,14 @@ export function supabaseBackend(sb) {
         const me = await uid()
         const photos = blobs.map((_, i) => `${me}/${id}/${i + 1}.jpg`)
         for (const [i, blob] of blobs.entries()) {
-          const { error } = await sb.storage.from('incidents').upload(photos[i], blob, { contentType: 'image/jpeg' })
+          const { error } = await sb.storage.from(BUCKETS.incidents).upload(photos[i], blob, { contentType: 'image/jpeg' })
           // Already there: an earlier attempt was cut after the upload.
           if (error && String(error.statusCode) !== '409') ok({ error })
         }
         await tables.incidents.insert({ id, ...incident, photos })
       },
       resolve: (id, resolution) => tables.incidents.update({ id }, { status: 'RESOLVED', resolution }),
-      photoUrls: signedUrls('incidents'),
+      photoUrls: signedUrls(BUCKETS.incidents),
     },
 
     errors: {

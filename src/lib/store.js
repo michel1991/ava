@@ -4,6 +4,7 @@
 import { DEMO, supabase } from './supabaseClient.js'
 import { uuid as uid } from './uuid.js'
 import { openTables, renameKeys, toCamel, toSnake } from '../modules/shared/database.js'
+import { BUCKETS } from '../modules/shared/schema.js'
 
 export { DEMO }
 /** @typedef {import('../modules/shared/database.js').Row<'vehicles'>} Vehicle */
@@ -57,7 +58,7 @@ function supabaseStore() {
       const photos = {}
       for (const [zone, blob] of Object.entries(blobs)) {
         const path = `${data.vehicleId}/${id}/${zone}.jpg`
-        await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }).then(ok)
+        await sb.storage.from(BUCKETS.inspections).upload(path, blob, { contentType: 'image/jpeg' }).then(ok)
         photos[zone] = path
       }
       return inspections.insert({ ...data, id, photos }, 'single')
@@ -72,14 +73,14 @@ function supabaseStore() {
     async photoUrls(paths) {
       const list = [...new Set(paths.filter(Boolean))]
       if (!list.length) return {}
-      const rows = await sb.storage.from('photos').createSignedUrls(list, 3600).then(ok)
+      const rows = await sb.storage.from(BUCKETS.inspections).createSignedUrls(list, 3600).then(ok)
       return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
     },
   }
   /** @param {Inspection[]} inspections */
   async function removePhotos(inspections) {
     const paths = inspections.flatMap((i) => Object.values(i.photos || {}))
-    if (paths.length) await sb.storage.from('photos').remove(paths)
+    if (paths.length) await sb.storage.from(BUCKETS.inspections).remove(paths)
   }
 }
 
