@@ -2,9 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { reportError } from '../../../lib/errorReporter.js'
 import { messageFor } from './messages.js'
 
-/** Loads data for a screen. `data` is undefined while loading. */
+/**
+ * Loads data for a screen. `data` is undefined while loading.
+ * @template D
+ * @param {() => Promise<D>} load
+ * @param {any[]} deps
+ * @returns {{ data?: D, error?: string, reload: () => Promise<void> }}
+ */
 export function useLoad(load, deps) {
-  const [state, setState] = useState({})
+  const [state, setState] = useState(/** @type {{ data?: D, error?: string }} */ ({}))
   const latest = useRef(0)
   const reload = useCallback(() => {
     const turn = ++latest.current // an older, slower answer must not replace a newer one

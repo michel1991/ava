@@ -9,8 +9,8 @@ import VehicleFields from './VehicleFields.jsx'
 
 export default function Vehicles() {
   const can = useCan()
-  const [list, setList] = useState(null)
-  const [latest, setLatest] = useState({})
+  const [list, setList] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>[]} */ (null))
+  const [latest, setLatest] = useState(/** @type {Record<string, import('../modules/shared/database.js').Row<'inspections'>>} */ ({}))
   const [form, setForm] = useState({ plate: '', model: '', color: '' })
   const [err, setErr] = useState('')
 
@@ -34,7 +34,7 @@ export default function Vehicles() {
     }
   }
 
-  const alerts = list?.filter((v) => latest[v.id]?.new_count > 0).length || 0
+  const alerts = list?.filter((v) => latest[v.id]?.newCount > 0).length || 0
 
   return (
     <div className="grid gap-6">
@@ -58,7 +58,7 @@ export default function Vehicles() {
               {v.color && <span className="font-normal"> · {v.color}</span>}
             </span>
             <span className="text-sm text-neutral-500">
-              {latest[v.id] ? `Dernier contrôle : ${fmtDate(latest[v.id].created_at)}` : 'Jamais contrôlé'}
+              {latest[v.id] ? `Dernier contrôle : ${fmtDate(latest[v.id].createdAt)}` : 'Jamais contrôlé'}
             </span>
             <StatusBadge inspection={latest[v.id]} />
           </a>

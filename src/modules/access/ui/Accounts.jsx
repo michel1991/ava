@@ -12,7 +12,7 @@ export default function Accounts() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
           <NewAccount roles={roles} onDone={state.reload} />
           <ul className="grid gap-3 lg:grid-cols-2">
-            {profiles.map((p) => <Account key={p.user_id} profile={p} roles={roles} onDone={state.reload} />)}
+            {profiles.map((p) => <Account key={p.userId} profile={p} roles={roles} onDone={state.reload} />)}
           </ul>
         </div>
       )}
@@ -20,30 +20,33 @@ export default function Accounts() {
   )
 }
 
+/** @typedef {import('../../shared/database.js').Row<'roles'>} Role */
+
+/** @param {{ profile: import('../../shared/database.js').Row<'profiles'>, roles: Role[], onDone: () => any }} props */
 function Account({ profile: p, roles, onDone }) {
   const me = useSession()
   const [password, setPassword] = useState(null) // null = closed
   const [saved, setSaved] = useState(false)
   const { busy, error, run } = useAction()
-  const update = (patch) => run(async () => (await backend.access.updateProfile(p.user_id, patch), await onDone()))
+  const update = (patch) => run(async () => (await backend.access.updateProfile(p.userId, patch), await onDone()))
   return (
-    <li className={`card grid content-start gap-3 ${p.is_active ? '' : 'opacity-70'}`}>
+    <li className={`card grid content-start gap-3 ${p.isActive ? '' : 'opacity-70'}`}>
       <div className="min-w-0">
-        <b className="block truncate">{p.full_name || p.email}{p.user_id === me.id && ' (vous)'}</b>
+        <b className="block truncate">{p.fullName || p.email}{p.userId === me.id && ' (vous)'}</b>
         <span className="muted block truncate">{p.email}</span>
       </div>
       <label className="label">Rôle
-        <select className="field" value={p.role_key ?? ''} disabled={busy} onChange={(e) => update({ role_key: e.target.value || null })}>
+        <select className="field" value={p.roleKey ?? ''} disabled={busy} onChange={(e) => update({ roleKey: e.target.value || null })}>
           <option value="">Aucun accès</option>
           {roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
         </select>
       </label>
       <div className="flex flex-wrap gap-2">
-        <button className={`btn px-3 text-sm ${p.is_active ? 'btn-danger' : ''}`} disabled={busy} onClick={() => update({ is_active: !p.is_active })}>{p.is_active ? 'Désactiver' : 'Réactiver'}</button>
+        <button className={`btn px-3 text-sm ${p.isActive ? 'btn-danger' : ''}`} disabled={busy} onClick={() => update({ isActive: !p.isActive })}>{p.isActive ? 'Désactiver' : 'Réactiver'}</button>
         {password === null && <button className="btn px-3 text-sm" onClick={() => (setPassword(''), setSaved(false))}>Changer le mot de passe</button>}
       </div>
       {password !== null && (
-        <form className="grid gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => (await backend.access.setPassword(p.user_id, password), setPassword(null), setSaved(true))))}>
+        <form className="grid gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => (await backend.access.setPassword(p.userId, password), setPassword(null), setSaved(true))))}>
           <label className="label">Nouveau mot de passe
             <input className="field" type="text" autoComplete="off" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
@@ -57,6 +60,7 @@ function Account({ profile: p, roles, onDone }) {
 }
 
 const EMPTY = { fullName: '', email: '', password: '', roleKey: '' }
+/** @param {{ roles: Role[], onDone: () => any }} props */
 function NewAccount({ roles, onDone }) {
   const [form, setForm] = useState(null)
   const { busy, error, run } = useAction()

@@ -17,7 +17,7 @@ export default function RemittanceDetail({ id }) {
     if (!r) return null
     const [urls, events] = await Promise.all([
       backend.remittances.fileUrls([r.handoverPhoto, r.signature, r.receiptPhoto]),
-      can('event.read') ? backend.remittances.events(id) : [],
+      can('event.read') ? backend.remittances.events(id) : null,
     ])
     return { r, urls, events }
   }, [id])
@@ -59,11 +59,11 @@ export default function RemittanceDetail({ id }) {
                 {r.status === STATUS.SENT && can('remittance.receive') && me.id !== r.supervisorId && <Receive remittance={r} onDone={state.reload} />}
                 {r.status === STATUS.SENT && can('remittance.cancel') && <Cancel remittance={r} onDone={state.reload} />}
               </div>
-              {events.length > 0 && (
+              {events?.length > 0 && (
                 <section className="card grid gap-2">
                   <h2 className="text-xl font-bold">Journal</h2>
                   <ol className="grid gap-1">
-                    {events.map((e) => <li key={e.to_status}><b>{STATUS_LABELS[e.to_status]}</b> par {e.actor_name} <span className="muted">· {fmtDate(e.occurred_at)}</span></li>)}
+                    {events.map((e) => <li key={e.toStatus}><b>{STATUS_LABELS[e.toStatus]}</b> par {e.actorName} <span className="muted">· {fmtDate(e.occurredAt)}</span></li>)}
                   </ol>
                 </section>
               )}
@@ -94,6 +94,7 @@ function Side({ title, who, at, amount, photo, onZoom, children }) {
   )
 }
 
+/** @param {{ remittance: import('../../shared/database.js').Row<'remittances'>, onDone: () => any }} props */
 function Receive({ remittance: r, onDone }) {
   const [amount, setAmount] = useState('')
   const [comment, setComment] = useState('')
@@ -127,6 +128,7 @@ function Receive({ remittance: r, onDone }) {
   )
 }
 
+/** @param {{ remittance: import('../../shared/database.js').Row<'remittances'>, onDone: () => any }} props */
 function Cancel({ remittance, onDone }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')

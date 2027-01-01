@@ -39,7 +39,7 @@ export const createHttpHandler = ({ routes, authenticate, report, version = '' }
       const cause = e?.cause && { code: e.cause.code, details: e.cause.details, hint: e.cause.hint }
       await report({
         source: 'server', code, message: String(e?.message ?? e).slice(0, 2000), stack: e?.stack?.slice(0, 8000), route,
-        context: cause ? { cause } : {}, app_version: version, request_id: requestId, user_id: user?.id ?? null,
+        context: cause ? { cause } : {}, appVersion: version, requestId, userId: user?.id ?? null,
       }).catch((x) => console.error('error log unavailable', x?.message))
     }
     return reply(httpStatus(code), { error: { code, ...(expected && e.details ? { details: e.details } : {}) } })

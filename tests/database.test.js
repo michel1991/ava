@@ -1,0 +1,85 @@
+import { execFileSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { openTables, translator } from '../src/modules/shared/database.js'
+import { TABLES } from '../src/modules/shared/schema.js'
+
+// A name changed in one place and forgotten in another must fail here, not in front of a user.
+
+/** Tables and columns as the SQL files leave them, `alter table ... rename column a to b` included. */
+function sqlTables() {
+  const sql = ['schema', 'remittances'].map((f) => readFileSync(`supabase/${f}.sql`, 'utf8')).join('\n').replace(/--.*$/gm, '')
+  const tables = {}
+  for (const [, name, body] of sql.matchAll(/create table if not exists public\.(\w+) \(\n([\s\S]+?)\n\);/g)) {
+    // Columns are indented by two spaces; the rest of a long constraint is indented further.
+    tables[name] = [...body.matchAll(/^ {2}(\w+)/gm)].map((m) => m[1]).filter((c) => !['constraint', 'primary', 'unique', 'check'].includes(c))
+  }
+  for (const [, name, from, to] of sql.matchAll(/alter table public\.(\w+) rename column (\w+) to (\w+)/g)) {
+    tables[name] = tables[name].map((c) => (c === from ? to : c))
+  }
+  return tables
+}
+const sources = ['src', 'supabase/functions'].flatMap((dir) =>
+  readdirSync(dir, { recursive: true }).map((f) => join(dir, String(f))).filter((f) => /\.jsx?$/.test(f) && !f.endsWith('shared/schema.js')))
+const code = (file) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '')
+
+it('schema.js lists exactly the tables and columns of the SQL files', () => {
+  const described = Object.values(TABLES).map((t) => [t.name, t.fields.map(translator(t).column).sort()])
+  const real = Object.entries(sqlTables()).map(([name, columns]) => [name, columns.sort()])
+  expect(Object.fromEntries(described)).toEqual(Object.fromEntries(real))
+})
+
+it('only shared/database.js queries the tables', () => {
+  const found = sources.filter((f) => !f.endsWith('shared/database.js') && /(?<!storage|Array)\s*\.from\(/.test(code(f)))
+  expect(found).toEqual([])
+})
+
+it('no other file writes the name of a column as the database does', () => {
+  const names = new Set(Object.values(sqlTables()).flat().filter((c) => c.includes('_')))
+  const allowed = ['src/modules/access/adapters/supabase.js: full_name'] // account metadata, not a column
+  const found = sources.flatMap((f) => [...new Set(code(f).match(/\b[a-z]+(?:_[a-z]+)+\b/g))].filter((w) => names.has(w)).map((w) => `${f}: ${w}`))
+  expect(found).toEqual(allowed)
+})
+
+it('every name used in the code exists in schema.js', { timeout: 60_000 }, () => {
+  let output = ''
+  try {
+    execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'jsconfig.json', '--pretty', 'false'], { encoding: 'utf8' })
+  } catch (e) {
+    output = e.stdout
+    if (!output) throw e
+  }
+  // The project is not written in TypeScript: only unknown names count, not the other remarks.
+  expect(output.split('\n').filter((l) => /error TS(2339|2551|2353|2559|2561|2820)|error TS2322: Type '"/.test(l))).toEqual([])
+})
+
+describe('the translation', () => {
+  const drivers = { name: 'drivers', fields: ['id', 'fullName', 'isActive'], renamed: { fullName: 'names' } }
+  it('follows one line of schema.js when a column is renamed', () => {
+    expect(translator(drivers).toRow({ fullName: 'Jean', isActive: true })).toEqual({ names: 'Jean', is_active: true })
+    expect(translator(drivers).fromRow({ id: 1, names: 'Jean' })).toEqual({ id: 1, fullName: 'Jean' })
+  })
+  it('refuses a name it does not know', () => {
+    expect(() => translator(drivers).toRow({ name: 'Jean' })).toThrow('Unknown column "name" in table "drivers"')
+  })
+  it('leaves the content of JSON columns alone', () => {
+    const detections = { avant: [{ isNew: true, some_key: 1 }] }
+    const { toRow, fromRow } = translator(TABLES.inspections)
+    expect(fromRow(toRow({ detections }))).toEqual({ detections })
+  })
+  it('keeps "no row" as it is', () => expect(translator(drivers).fromRow(null)).toBeNull())
+})
+
+it('a query is sent with the names of the database', async () => {
+  const calls = []
+  const query = new Proxy({}, {
+    get: (_, method) => (method === 'then' ? (done) => done({ data: [{ id: 'i', new_count: 2 }] }) : (...args) => (calls.push([method, ...args]), query)),
+  })
+  const { inspections } = openTables({ from: (name) => (calls.push(['from', name]), query) }, ({ data }) => data)
+  const rows = await inspections.list({ fields: ['id', 'newCount'], where: { vehicleId: 'v' }, newestBy: 'createdAt', limit: 5 })
+  expect(rows).toEqual([{ id: 'i', newCount: 2 }])
+  expect(calls).toEqual([
+    ['from', 'inspections'], ['select', 'id,new_count'], ['eq', 'vehicle_id', 'v'], ['order', 'created_at', { ascending: false }], ['limit', 5],
+  ])
+})

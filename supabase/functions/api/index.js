@@ -3,7 +3,9 @@ import { createClient } from '@supabase/supabase-js'
 import { makeRemittanceUseCases } from '../../../src/modules/remittances/application/index.js'
 import { makeCreateAccount, makeSetPassword } from '../../../src/modules/access/application/accounts.js'
 import { createHttpHandler } from '../../../src/modules/shared/http.js'
+import { openTables } from '../../../src/modules/shared/database.js'
 import { systemClock, webCrypto } from '../../../src/modules/shared/runtime.js'
+import { unwrap } from '../../../src/modules/shared/supabase.js'
 import { supabaseEvidence, supabaseRepository } from '../../../src/modules/remittances/adapters/supabase.js'
 import { supabaseDirectory, supabaseIdentity } from '../../../src/modules/access/adapters/supabase.js'
 import { VERSION } from '../../../src/version.js'
@@ -34,8 +36,5 @@ Deno.serve(createHttpHandler({
     const { data, error } = await db.auth.getUser(token)
     return error ? null : data.user
   },
-  async report(entry) {
-    const { error } = await db.from('error_logs').insert(entry)
-    if (error) throw error
-  },
+  report: openTables(db, unwrap).errorLogs.insert,
 }))

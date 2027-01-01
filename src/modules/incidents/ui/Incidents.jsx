@@ -40,7 +40,7 @@ function IncidentList() {
                     <b>{INCIDENT_KINDS[i.kind]}</b>
                     {i.plate && <span className="plate">{i.plate}</span>}
                   </div>
-                  <span className="muted">{i.reporter_name} · {fmtDate(i.created_at)}</span>
+                  <span className="muted">{i.reporterName} · {fmtDate(i.createdAt)}</span>
                   <p className="whitespace-pre-line break-words">{i.description}</p>
                   {i.photos.length > 0 && (
                     <div className="grid grid-cols-3 gap-2">
@@ -51,7 +51,7 @@ function IncidentList() {
                       ))}
                     </div>
                   )}
-                  {i.status === 'RESOLVED' && <p className="border-l-4 border-green-700 pl-3 break-words">{i.resolution} <span className="muted block">{i.resolved_by_name} · {fmtDate(i.resolved_at)}</span></p>}
+                  {i.status === 'RESOLVED' && <p className="border-l-4 border-green-700 pl-3 break-words">{i.resolution} <span className="muted block">{i.resolvedByName} · {fmtDate(i.resolvedAt)}</span></p>}
                   {i.status === 'OPEN' && can('incident.handle') && <Resolve incident={i} onDone={state.reload} />}
                 </li>
               ))}
@@ -64,6 +64,7 @@ function IncidentList() {
   )
 }
 
+/** @param {{ incident: import('../../shared/database.js').Row<'incidents'>, onDone: () => any }} props */
 function Resolve({ incident, onDone }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -83,15 +84,15 @@ function Resolve({ incident, onDone }) {
 function NewIncident() {
   const can = useCan()
   const [id] = useState(uuid)
-  const [form, setForm] = useState({ kind: 'BREAKDOWN', vehicle_id: '', description: '' })
+  const [form, setForm] = useState({ kind: 'BREAKDOWN', vehicleId: '', description: '' })
   const [photos, setPhotos] = useState([])
-  const vehicles = useLoad(async () => (can('vehicle.read') ? store.listVehicles() : []), [])
+  const vehicles = useLoad(async () => (can('vehicle.read') ? store.listVehicles() : null), [])
   const { busy, error, run } = useAction()
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
   const submit = (e) => {
     e.preventDefault()
     run(async () => {
-      await backend.incidents.report({ id, kind: form.kind, vehicle_id: form.vehicle_id || null, description: form.description.trim() }, photos)
+      await backend.incidents.report({ id, kind: form.kind, vehicleId: form.vehicleId || null, description: form.description.trim() }, photos)
       location.hash = '#/incidents'
     })
   }
@@ -107,7 +108,7 @@ function NewIncident() {
         <div className="grid content-start gap-4">
           {vehicles.data?.length > 0 && (
             <label className="label">Véhicule
-              <select className="field" value={form.vehicle_id} onChange={(e) => set({ vehicle_id: e.target.value })}>
+              <select className="field" value={form.vehicleId} onChange={(e) => set({ vehicleId: e.target.value })}>
                 <option value="">Non précisé</option>
                 {vehicles.data.map((v) => <option key={v.id} value={v.id}>{v.plate}{v.model ? ` · ${v.model}` : ''}</option>)}
               </select>

@@ -3,9 +3,13 @@
 //  - démo (aucune configuration) : tout reste dans ce navigateur (IndexedDB).
 import { DEMO, supabase } from './supabaseClient.js'
 import { uuid as uid } from './uuid.js'
+import { openTables, renameKeys, toCamel, toSnake } from '../modules/shared/database.js'
 
 export { DEMO }
-const byDateDesc = (a, b) => (a.created_at < b.created_at ? 1 : -1)
+/** @typedef {import('../modules/shared/database.js').Row<'vehicles'>} Vehicle */
+/** @typedef {import('../modules/shared/database.js').Row<'inspections'>} Inspection */
+/** @param {Inspection} a @param {Inspection} b */
+const byDateDesc = (a, b) => (a.createdAt < b.createdAt ? 1 : -1)
 
 /* ------------------------------------------------------------------ Supabase */
 function supabaseStore() {
@@ -14,6 +18,7 @@ function supabaseStore() {
     if (error) throw error
     return data
   }
+  const { vehicles, inspections } = openTables(sb, ok)
   return {
     async getUser() {
       const { data } = await sb.auth.getSession()
@@ -26,45 +31,41 @@ function supabaseStore() {
     signIn: (email, password) => sb.auth.signInWithPassword({ email, password }).then(ok),
     signOut: () => sb.auth.signOut(),
 
-    listVehicles: () => sb.from('vehicles').select('*').order('plate').then(ok),
-    addVehicle: (v) => sb.from('vehicles').insert(v).select().single().then(ok),
-    // single() : sans le droit vehicle.manage, aucune ligne ne revient et l'appel échoue au lieu de réussir à vide.
-    updateVehicle: (id, v) => sb.from('vehicles').update(v).eq('id', id).select().single().then(ok),
+    listVehicles: () => vehicles.list({ orderBy: ['plate'] }),
+    addVehicle: (v) => vehicles.insert(v, 'single'),
+    // 'single' : sans le droit vehicle.manage, aucune ligne ne revient et l'appel échoue au lieu de réussir à vide.
+    updateVehicle: (id, v) => vehicles.update({ id }, v, 'single'),
     async deleteVehicle(id) {
       const ins = await this.listInspections(id)
       await removePhotos(ins)
-      await sb.from('vehicles').delete().eq('id', id).then(ok)
+      await vehicles.remove({ id })
     },
 
     // Dernier contrôle de chaque véhicule (pour la liste d'accueil).
     async latestByVehicle() {
-      const rows = await sb
-        .from('inspections')
-        .select('id, vehicle_id, created_at, new_count')
-        .order('created_at', { ascending: false })
-        .limit(500)
-        .then(ok)
-      const out = {}
-      for (const r of rows) out[r.vehicle_id] ??= r
+      const rows = await inspections.list({ fields: ['id', 'vehicleId', 'createdAt', 'newCount'], newestBy: 'createdAt', limit: 500 })
+      const out = /** @type {Record<string, typeof rows[number]>} */ ({})
+      for (const r of rows) out[r.vehicleId] ??= r
       return out
     },
-    listInspections: (vehicleId) =>
-      sb.from('inspections').select('*').eq('vehicle_id', vehicleId).order('created_at', { ascending: false }).then(ok),
-    getInspection: (id) => sb.from('inspections').select('*').eq('id', id).single().then(ok),
+    listInspections: (vehicleId) => inspections.list({ where: { vehicleId }, newestBy: 'createdAt' }),
+    getInspection: (id) => inspections.get({ id }, 'single'),
 
+    /** @param {Partial<Inspection>} data */
     async createInspection(data, blobs) {
       const id = uid()
       const photos = {}
       for (const [zone, blob] of Object.entries(blobs)) {
-        const path = `${data.vehicle_id}/${id}/${zone}.jpg`
+        const path = `${data.vehicleId}/${id}/${zone}.jpg`
         await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }).then(ok)
         photos[zone] = path
       }
-      return sb.from('inspections').insert({ ...data, id, photos }).select().single().then(ok)
+      return inspections.insert({ ...data, id, photos }, 'single')
     },
+    /** @param {Inspection} ins */
     async deleteInspection(ins) {
       await removePhotos([ins])
-      await sb.from('inspections').delete().eq('id', ins.id).then(ok)
+      await inspections.remove({ id: ins.id })
     },
 
     // Liens temporaires (1 h) vers les photos privées.
@@ -75,6 +76,7 @@ function supabaseStore() {
       return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
     },
   }
+  /** @param {Inspection[]} inspections */
   async function removePhotos(inspections) {
     const paths = inspections.flatMap((i) => Object.values(i.photos || {}))
     if (paths.length) await sb.storage.from('photos').remove(paths)
@@ -101,9 +103,12 @@ function demoStore() {
       t.onerror = () => rej(t.error)
     })
   }
-  const all = (s) => tx(s, 'readonly', (o) => o.getAll())
-  const get = (s, k) => tx(s, 'readonly', (o) => o.get(k))
-  const put = (s, k, v) => tx(s, 'readwrite', (o) => o.put(v, k))
+  // Les données déjà enregistrées ici sont écrites `new_count` : même format, pour qu'elles restent lisibles.
+  const read = (v) => (v instanceof Blob ? v : renameKeys(v, toCamel))
+  /** @template {'vehicles'|'inspections'} T @param {T} s @returns {Promise<{ vehicles: Vehicle, inspections: Inspection }[T][]>} */
+  const all = async (s) => (await tx(s, 'readonly', (o) => o.getAll())).map(read)
+  const get = async (s, k) => read(await tx(s, 'readonly', (o) => o.get(k)))
+  const put = (s, k, v) => tx(s, 'readwrite', (o) => o.put(v instanceof Blob ? v : renameKeys(v, toSnake), k))
   const del = (s, k) => tx(s, 'readwrite', (o) => o.delete(k))
   const urls = new Map()
   const user = { id: 'demo', email: 'demo@exemple.local' }
@@ -116,7 +121,7 @@ function demoStore() {
 
     listVehicles: async () => (await all('vehicles')).sort((a, b) => a.plate.localeCompare(b.plate)),
     async addVehicle(v) {
-      const row = { ...v, id: uid(), created_at: new Date().toISOString() }
+      const row = { ...v, id: uid(), createdAt: new Date().toISOString() }
       await put('vehicles', row.id, row)
       return row
     },
@@ -131,23 +136,25 @@ function demoStore() {
     },
     async latestByVehicle() {
       const out = {}
-      for (const r of (await all('inspections')).sort(byDateDesc)) out[r.vehicle_id] ??= r
+      for (const r of (await all('inspections')).sort(byDateDesc)) out[r.vehicleId] ??= r
       return out
     },
-    listInspections: async (vid) => (await all('inspections')).filter((i) => i.vehicle_id === vid).sort(byDateDesc),
+    listInspections: async (vid) => (await all('inspections')).filter((i) => i.vehicleId === vid).sort(byDateDesc),
     getInspection: (id) => get('inspections', id),
+    /** @param {Partial<Inspection>} data */
     async createInspection(data, blobs) {
       const id = uid()
       const photos = {}
       for (const [zone, blob] of Object.entries(blobs)) {
-        const path = `${data.vehicle_id}/${id}/${zone}.jpg`
+        const path = `${data.vehicleId}/${id}/${zone}.jpg`
         await put('photos', path, blob)
         photos[zone] = path
       }
-      const row = { ...data, id, photos, author: user.email, created_at: new Date().toISOString() }
+      const row = { ...data, id, photos, author: user.email, createdAt: new Date().toISOString() }
       await put('inspections', id, row)
       return row
     },
+    /** @param {Inspection} ins */
     async deleteInspection(ins) {
       for (const p of Object.values(ins.photos || {})) await del('photos', p)
       await del('inspections', ins.id)
@@ -166,4 +173,5 @@ function demoStore() {
   }
 }
 
+/** @type {ReturnType<typeof supabaseStore>} */
 export const store = DEMO ? demoStore() : supabaseStore()

@@ -1,7 +1,7 @@
 import { VERSION } from '../../version.js'
 import { uuid } from '../../lib/uuid.js'
 import { AppError } from '../shared/errors.js'
-import { fromRow } from '../remittances/adapters/mapping.js'
+import { openTables, renameKeys, toCamel } from '../shared/database.js'
 
 // PostgREST says "I do not know this table": the site is newer than the database.
 const MISSING_TABLE = ['PGRST205', '42P01']
@@ -18,8 +18,11 @@ const ok = ({ data, error }) => {
   throw new AppError(code, error.message, { dbCode: error.code })
 }
 
+/** @template {keyof import('../shared/database.js').Tables} T @typedef {Partial<import('../shared/database.js').Row<T>>} Data */
+
 /** Reads go straight to the tables, filtered by row level security. Sensitive writes go to the server function. */
 export function supabaseBackend(sb) {
+  const tables = openTables(sb, ok)
   const uid = async () => (await sb.auth.getSession()).data.session?.user.id
 
   async function call(route, command, files = {}) {
@@ -45,46 +48,46 @@ export function supabaseBackend(sb) {
   return {
     async me() {
       const id = await uid()
-      const profile = ok(await sb.from('profiles').select('*').eq('user_id', id).maybeSingle())
-      const granted = profile?.role_key ? ok(await sb.from('role_permissions').select('permission').eq('role_key', profile.role_key)) : []
+      const profile = await tables.profiles.get({ userId: id })
+      const granted = profile?.roleKey ? await tables.rolePermissions.list({ fields: ['permission'], where: { roleKey: profile.roleKey } }) : []
       return {
-        id, name: profile?.full_name || profile?.email || '', roleKey: profile?.role_key ?? null,
-        isActive: profile?.is_active ?? false, permissions: granted.map((g) => g.permission),
+        id, name: profile?.fullName || profile?.email || '', roleKey: profile?.roleKey ?? null,
+        isActive: profile?.isActive ?? false, permissions: granted.map((g) => g.permission),
       }
     },
 
     access: {
       async overview() {
         const [roles, granted, profiles] = await Promise.all([
-          sb.from('roles').select('*').order('created_at').order('key').then(ok),
-          sb.from('role_permissions').select('*').then(ok),
-          sb.from('profiles').select('*').order('full_name').then(ok),
+          tables.roles.list({ orderBy: ['createdAt', 'key'] }),
+          tables.rolePermissions.list(),
+          tables.profiles.list({ orderBy: ['fullName'] }),
         ])
         return { roles, granted, profiles }
       },
-      grant: (role, permissions) =>
-        sb.from('role_permissions').upsert(permissions.map((permission) => ({ role_key: role, permission })), { ignoreDuplicates: true }).then(ok),
-      revoke: (role, permission) => sb.from('role_permissions').delete().match({ role_key: role, permission }).then(ok),
-      createRole: (key, label) => sb.from('roles').insert({ key, label }).then(ok),
-      deleteRole: (key) => sb.from('roles').delete().eq('key', key).then(ok),
-      updateProfile: (id, patch) => sb.from('profiles').update(patch).eq('user_id', id).then(ok),
+      grant: (roleKey, permissions) =>
+        tables.rolePermissions.upsert(permissions.map((permission) => ({ roleKey, permission })), { ignoreDuplicates: true }),
+      revoke: (roleKey, permission) => tables.rolePermissions.remove({ roleKey, permission }),
+      createRole: (key, label) => tables.roles.insert({ key, label }),
+      deleteRole: (key) => tables.roles.remove({ key }),
+      /** @param {string} userId @param {Data<'profiles'>} patch */
+      updateProfile: (userId, patch) => tables.profiles.update({ userId }, patch),
       createAccount: (command) => call('accounts/create', command),
       setPassword: (userId, password) => call('accounts/set-password', { userId, password }),
     },
 
     drivers: {
-      list: () => sb.from('drivers').select('*').order('full_name').then(ok),
-      save: ({ id, ...row }) => (id ? sb.from('drivers').update(row).eq('id', id) : sb.from('drivers').insert(row)).then(ok),
+      list: () => tables.drivers.list({ orderBy: ['fullName'] }),
+      /** @param {Data<'drivers'>} driver */
+      save: ({ id, ...driver }) => (id ? tables.drivers.update({ id }, driver) : tables.drivers.insert(driver)),
     },
 
     remittances: {
-      async list({ status, limit = 100 } = {}) {
-        let q = sb.from('remittances').select('*').order('signed_at', { ascending: false }).limit(limit)
-        if (status) q = q.eq('status', status)
-        return ok(await q).map(fromRow)
-      },
-      get: async (id) => fromRow(ok(await sb.from('remittances').select('*').eq('id', id).maybeSingle())),
-      events: (id) => sb.from('remittance_events').select('*').eq('remittance_id', id).order('id').then(ok),
+      /** @param {{ status?: string, limit?: number }} [options] */
+      list: ({ status, limit = 100 } = {}) =>
+        tables.remittances.list({ where: status ? { status } : {}, newestBy: 'signedAt', limit }),
+      get: (id) => tables.remittances.get({ id }),
+      events: (remittanceId) => tables.remittanceEvents.list({ where: { remittanceId }, orderBy: ['id'] }),
       fileUrls: signedUrls('remittances'),
       send: ({ photo, signature, ...command }) => call('remittances/send', command, { photo, signature }),
       receive: ({ photo, ...command }) => call('remittances/receive', command, { photo }),
@@ -92,8 +95,9 @@ export function supabaseBackend(sb) {
     },
 
     incidents: {
-      list: () => sb.from('incidents').select('*').order('created_at', { ascending: false }).limit(200).then(ok),
-      async report({ id, ...row }, blobs) {
+      list: () => tables.incidents.list({ newestBy: 'createdAt', limit: 200 }),
+      /** @param {Data<'incidents'>} incident @param {Blob[]} blobs */
+      async report({ id, ...incident }, blobs) {
         const me = await uid()
         const photos = blobs.map((_, i) => `${me}/${id}/${i + 1}.jpg`)
         for (const [i, blob] of blobs.entries()) {
@@ -101,16 +105,21 @@ export function supabaseBackend(sb) {
           // Already there: an earlier attempt was cut after the upload.
           if (error && String(error.statusCode) !== '409') ok({ error })
         }
-        ok(await sb.from('incidents').insert({ id, ...row, photos }))
+        await tables.incidents.insert({ id, ...incident, photos })
       },
-      resolve: (id, resolution) => sb.from('incidents').update({ status: 'RESOLVED', resolution }).eq('id', id).then(ok),
+      resolve: (id, resolution) => tables.incidents.update({ id }, { status: 'RESOLVED', resolution }),
       photoUrls: signedUrls('incidents'),
     },
 
     errors: {
-      list: () => sb.from('error_logs').select('*').order('created_at', { ascending: false }).limit(200).then(ok),
-      resolve: (ids) => sb.from('error_logs').update({ resolved_at: new Date().toISOString() }).in('id', ids).then(ok),
-      report: async (entry) => ((await uid()) ? ok(await sb.from('error_logs').insert({ ...entry, app_version: VERSION })) : Promise.reject(new Error('signed out'))),
+      list: () => tables.errorLogs.list({ newestBy: 'createdAt', limit: 200 }),
+      resolve: (ids) => tables.errorLogs.update({ id: ids }, { resolvedAt: new Date().toISOString() }),
+      /** @param {Data<'errorLogs'>} entry */
+      async report(entry) {
+        if (!(await uid())) throw new Error('signed out')
+        // An error kept on the phone by an older version still says `user_agent`.
+        await tables.errorLogs.insert({ ...renameKeys(entry, toCamel), appVersion: VERSION })
+      },
     },
   }
 }

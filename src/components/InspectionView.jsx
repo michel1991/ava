@@ -8,8 +8,8 @@ import { CarDiagram, Lightbox, PhotoBoxes, zoneState } from './ui.jsx'
 
 export default function InspectionView({ id }) {
   const can = useCan()
-  const [i, setI] = useState(null)
-  const [before, setBefore] = useState({}) // zone -> contrôle précédent qui a cette zone
+  const [i, setI] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>|false} */ (null))
+  const [before, setBefore] = useState(/** @type {Record<string, import('../modules/shared/database.js').Row<'inspections'>>} */ ({})) // zone -> contrôle précédent qui a cette zone
   const [urls, setUrls] = useState({})
   const [big, setBig] = useState(null)
   const [sure, setSure] = useState(false)
@@ -19,8 +19,8 @@ export default function InspectionView({ id }) {
     ;(async () => {
       const ins = await store.getInspection(id)
       if (!ins) return setI(false)
-      const all = await store.listInspections(ins.vehicle_id)
-      const older = all.filter((x) => x.created_at < ins.created_at)
+      const all = await store.listInspections(ins.vehicleId)
+      const older = all.filter((x) => x.createdAt < ins.createdAt)
       const b = Object.fromEntries(ZONES.map((z) => [z.key, older.find((x) => x.photos?.[z.key])]))
       setI(ins)
       setBefore(b)
@@ -34,19 +34,20 @@ export default function InspectionView({ id }) {
 
   const newZones = ZONES.filter((z) => zoneState(i, z.key) === 'new')
 
+  const back = `#/v/${i.vehicleId}`
   async function remove() {
     if (!sure) return setSure(true)
     await store.deleteInspection(i)
-    location.hash = `#/v/${i.vehicle_id}`
+    location.hash = back
   }
 
   return (
     <div className="grid gap-6">
-      <a href={`#/v/${i.vehicle_id}`} className="font-semibold">← Véhicule</a>
+      <a href={back} className="font-semibold">← Véhicule</a>
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="grid content-start gap-4">
           <div>
-            <h1 className="text-4xl font-bold leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Contrôle du {fmtDate(i.created_at)}</h1>
+            <h1 className="text-4xl font-bold leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Contrôle du {fmtDate(i.createdAt)}</h1>
             <p className="mt-2 text-sm text-neutral-500">
               {i.author || ''}
               {i.km ? ` · ${fmtNum(i.km)} km` : ''}
@@ -54,10 +55,10 @@ export default function InspectionView({ id }) {
             </p>
             {i.note && <p className="mt-2">{i.note}</p>}
           </div>
-          {i.new_count > 0 ? (
+          {i.newCount > 0 ? (
             <div className="rounded-2xl bg-alert p-4 text-white">
               <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>
-                {i.new_count} nouveau{i.new_count > 1 ? 'x' : ''} dégât{i.new_count > 1 ? 's' : ''}
+                {i.newCount} nouveau{i.newCount > 1 ? 'x' : ''} dégât{i.newCount > 1 ? 's' : ''}
               </b>
               {newZones.map((z) => z.label).join(', ')}
             </div>
@@ -82,7 +83,7 @@ export default function InspectionView({ id }) {
                 <div className="grid grid-cols-2 gap-2">
                   <figure className="grid gap-1">
                     <PhotoBoxes src={urls[b?.photos[z.key]]} detections={b?.detections?.[z.key]} alt={`${z.label}, avant`} onOpen={() => setBig(urls[b?.photos[z.key]])} />
-                    <figcaption className="text-xs text-neutral-500">{b ? `Avant · ${fmtDate(b.created_at)}` : 'Premier contrôle'}</figcaption>
+                    <figcaption className="text-xs text-neutral-500">{b ? `Avant · ${fmtDate(b.createdAt)}` : 'Premier contrôle'}</figcaption>
                   </figure>
                   <figure className="grid gap-1">
                     <PhotoBoxes src={urls[i.photos[z.key]]} detections={dets} alt={`${z.label}, ce contrôle`} onOpen={() => setBig(urls[i.photos[z.key]])} />

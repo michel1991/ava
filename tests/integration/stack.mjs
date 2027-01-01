@@ -46,12 +46,12 @@ await refuses('supervisor cannot create accounts', sup.access.createAccount({ em
 }
 
 // --- drivers
-await sup.drivers.save({ full_name: `Jean ${tag}`, phone: '677000001' })
-const driver = (await sup.drivers.list()).find((d) => d.full_name === `Jean ${tag}`)
-check('supervisor owns the driver they add', driver?.supervisor_id === sup.id, driver)
+await sup.drivers.save({ fullName: `Jean ${tag}`, phone: '677000001' })
+const driver = (await sup.drivers.list()).find((d) => d.fullName === `Jean ${tag}`)
+check('supervisor owns the driver they add', driver?.supervisorId === sup.id, driver)
 check('another supervisor does not see them', !(await sup2.drivers.list()).some((d) => d.id === driver.id))
-await refuses('supervisor cannot link an account', sup.drivers.save({ id: driver.id, user_id: dri.id }), 'FORBIDDEN')
-await admin.drivers.save({ id: driver.id, user_id: dri.id })
+await refuses('supervisor cannot link an account', sup.drivers.save({ id: driver.id, userId: dri.id }), 'FORBIDDEN')
+await admin.drivers.save({ id: driver.id, userId: dri.id })
 
 // --- remittance: send
 const id = crypto.randomUUID()
@@ -99,7 +99,7 @@ const done = await tre.remittances.receive({ id, receivedAmount: 24000, comment:
 check('treasurer receives', done.status === 'RECEIVED' && done.receivedAmount === 24000, done)
 await refuses('a received remittance cannot be cancelled', admin.remittances.cancel({ id, reason: 'x' }), 'ALREADY_PROCESSED')
 const events = await admin.remittances.events(id)
-check('two traced events', events.map((e) => e.to_status).join() === 'SENT,RECEIVED', events)
+check('two traced events', events.map((e) => e.toStatus).join() === 'SENT,RECEIVED', events)
 check('the log is for the administrator', (await tre.remittances.events(id)).length === 0)
 
 // --- cancel
@@ -109,15 +109,15 @@ check('administrator cancels with a reason', (await admin.remittances.cancel({ i
 
 // --- configurable permissions
 await admin.access.createRole(`T_${tag.toUpperCase()}`, `Test ${tag}`)
-await admin.access.updateProfile(sup2.id, { role_key: `T_${tag.toUpperCase()}` })
+await admin.access.updateProfile(sup2.id, { roleKey: `T_${tag.toUpperCase()}` })
 check('a role without actions sees nothing', (await sup2.sb.from('vehicles').select('*')).data.length === 0 && (await sup2.me()).permissions.length === 0)
 await admin.access.grant(`T_${tag.toUpperCase()}`, ['remittance.read.own', 'remittance.read.all', 'remittance.receive'])
 const id3 = crypto.randomUUID()
 await sup.remittances.send({ ...command, id: id3 })
 check('an action ticked by the administrator works at once', (await sup2.remittances.receive({ id: id3, receivedAmount: 25000, photo: jpeg(3) })).status === 'RECEIVED')
-await admin.access.updateProfile(sup2.id, { is_active: false })
+await admin.access.updateProfile(sup2.id, { isActive: false })
 check('a deactivated account loses access at once', (await sup2.remittances.list()).length === 0)
-await refuses('the last administrator cannot be removed', admin.access.updateProfile(admin.id, { is_active: false }), 'LAST_ADMIN')
+await refuses('the last administrator cannot be removed', admin.access.updateProfile(admin.id, { isActive: false }), 'LAST_ADMIN')
 await refuses('nor lose the management of rights', admin.access.revoke('ADMIN', 'access.manage'), 'LAST_ADMIN')
 
 // --- same person on both sides, even with both permissions
@@ -140,20 +140,20 @@ await dri.sb.from('vehicles').delete().eq('id', vehicle.id)
 check('driver cannot delete one', (await sup.sb.from('vehicles').select('*').eq('id', vehicle.id)).data.length === 1)
 check('treasurer sees no vehicle', (await tre.sb.from('vehicles').select('*')).data.length === 0)
 const incidentId = crypto.randomUUID()
-const incident = { id: incidentId, vehicle_id: vehicle.id, kind: 'BREAKDOWN', description: 'Pneu crevé' }
+const incident = { id: incidentId, vehicleId: vehicle.id, kind: 'BREAKDOWN', description: 'Pneu crevé' }
 await dri.incidents.report(incident, [jpeg(5)])
 const mine = (await sup.incidents.list()).find((i) => i.id === incidentId)
-check('the supervisor of the driver sees the incident', mine?.plate === renamed.data.plate && mine?.reporter_name.startsWith('dri'), mine)
+check('the supervisor of the driver sees the incident', mine?.plate === renamed.data.plate && mine?.reporterName.startsWith('dri'), mine)
 check('and its photo', Object.keys(await sup.incidents.photoUrls(mine.photos)).length === 1)
 await refuses('treasurer cannot report', tre.incidents.report({ ...incident, id: crypto.randomUUID() }, []), 'FORBIDDEN')
 await dri.sb.from('incidents').update({ status: 'RESOLVED', resolution: 'x' }).eq('id', incidentId)
 check('driver cannot close it', (await dri.incidents.list())[0].status === 'OPEN')
 await sup.incidents.resolve(incidentId, 'Pneu remplacé')
-check('supervisor closes it', (await dri.incidents.list())[0].resolved_by_name.startsWith('sup'))
+check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.startsWith('sup'))
 
 // --- error log
-await dri.errors.report({ source: 'client', code: 'TEST', message: `test ${tag}`, stack: 'at x', route: '#/', context: { a: 1 }, user_agent: 'node', request_id: null })
-check('administrator reads the error', (await admin.errors.list()).some((e) => e.message === `test ${tag}` && e.user_id === dri.id))
+await dri.errors.report({ source: 'client', code: 'TEST', message: `test ${tag}`, stack: 'at x', route: '#/', context: { a: 1 }, userAgent: 'node', requestId: null })
+check('administrator reads the error', (await admin.errors.list()).some((e) => e.message === `test ${tag}` && e.userId === dri.id))
 check('others do not', (await dri.errors.list()).length === 0)
 const bad = await dri.sb.functions.invoke('api/nowhere', { body: {} })
 check('unknown route is a clean 404', bad.error?.context?.status === 404)

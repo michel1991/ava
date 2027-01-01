@@ -37,7 +37,7 @@ it('logs unexpected failures with the reference given to the caller, and hides t
   const body = await r.json()
   expect(r.status).toBe(500)
   expect(JSON.stringify(body)).not.toContain('secret')
-  expect(report.mock.calls[0][0]).toMatchObject({ request_id: body.requestId, message: 'secret table name', route: 'x/y', user_id: 'u1' })
+  expect(report.mock.calls[0][0]).toMatchObject({ requestId: body.requestId, message: 'secret table name', route: 'x/y', userId: 'u1' })
   log.mockRestore()
 })
 it('refuses unknown routes, missing tokens and unreadable bodies', async () => {

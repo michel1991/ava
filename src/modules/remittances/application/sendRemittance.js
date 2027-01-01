@@ -41,6 +41,7 @@ export const makeSendRemittance = ({ repository, evidence, directory, clock, cry
     return await repository.insert(remittance)
   } catch (e) {
     // The answer may be lost although the write succeeded: look before deleting evidence.
+    /** @type {import('./ports.js').Remittance} */
     const stored = await repository.findById(id).catch(() => undefined) // undefined = unknown, keep the files
     if (stored?.handoverPhoto === remittance.handoverPhoto) return stored
     if (stored !== undefined) await evidence.remove(paths).catch(() => {})
