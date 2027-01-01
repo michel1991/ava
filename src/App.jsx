@@ -150,9 +150,10 @@ function Shell({ user, route, ready, children }) {
       {DEMO && <DemoBar />}
       {!DEMO && ENVIRONMENT !== 'production' && <p className="bg-neutral-900 px-4 py-1 text-center text-sm text-taxi">Environnement : {ENVIRONMENT}</p>}
       <main className="mx-auto max-w-5xl px-4 pt-5 pb-28 lg:pb-16">{children}</main>
+      {/* Six words must fit in 320 px: condensed letters, and a width that follows each word. */}
       {ready && sections.length > 1 && (
         <nav aria-label="Rubriques" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-neutral-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-neutral-700 dark:bg-neutral-950">
-          {links('relative flex min-h-14 min-w-0 flex-1 items-center justify-center border-t-4 border-transparent px-0.5 text-center text-[0.8rem] font-semibold aria-[current]:border-taxi aria-[current]:bg-neutral-100 dark:aria-[current]:bg-neutral-900')}
+          {links('figure relative flex min-h-14 min-w-0 flex-auto items-center justify-center border-t-4 border-transparent px-0.5 pt-2 text-center text-[0.9rem] min-[360px]:text-base aria-[current]:border-taxi aria-[current]:bg-neutral-100 dark:aria-[current]:bg-neutral-900')}
         </nav>
       )}
       <p className="pb-20 text-center text-xs text-neutral-500 lg:pb-6">Version {VERSION}</p>
