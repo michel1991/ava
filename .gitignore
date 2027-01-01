@@ -25,6 +25,7 @@ kubeconfig
 # Archives générées
 *.zip
 *.tar.gz
+/paquet/
 
 # Modèle IA d'entraînement (damage.onnx reste suivi, le site en a besoin)
 *.pt
