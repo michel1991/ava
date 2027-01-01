@@ -18,6 +18,51 @@ résolu. Les destinataires sont ceux de la page « À faire » (`src/modules/tas
 
 Le texte ne contient ni montant, ni nom, ni plaque : il peut s'afficher sur un écran verrouillé.
 
+## Dans le code
+
+```mermaid
+sequenceDiagram
+  participant A as Site ou fonction serveur
+  participant B as Base
+  participant F as Fonction serveur
+  participant G as Google, Apple...
+  participant T as Téléphone
+  A->>B: enregistre la recette ou l'incident
+  B->>B: queue_push() : une ligne par appareil
+  B->>F: push_tick() appelle push/dispatch
+  F->>B: claim_push_deliveries() réserve les lignes
+  F->>F: la personne est-elle concernée ?
+  F->>G: message chiffré
+  G->>T: sw.js affiche la notification
+  F->>B: SENT, ou heure du prochain essai
+  loop chaque minute
+    B->>B: push_tick() : un essai est-il dû ?
+  end
+```
+
+| Fichier | Rôle |
+|---|---|
+| `supabase/updates/2027-01-01-notifications.sql` | Tables, file, et déclencheurs sur les recettes et les incidents |
+| `supabase/push-schedule.sql` | Adresse de la fonction, appel chaque minute, nettoyage chaque nuit |
+| `src/modules/notifications/domain/notification.js` | Les textes, l'écran ouvert, les délais de relance, les services autorisés |
+| `src/modules/notifications/application/index.js` | Inscrire, désinscrire, envoyer, décider de relancer ou d'arrêter |
+| `src/modules/notifications/adapters/` | Accès à la base (`supabase.js`) et envoi chiffré (`webPush.js`) |
+| `src/modules/notifications/ui/` | L'encart de « À faire » (`NotificationCard.jsx`) et l'inscription de l'appareil (`device.js`) |
+| `public/sw.js` | Sur le téléphone : affiche, ouvre le bon écran, prévient l'application ouverte |
+
+| Table | Contenu |
+|---|---|
+| `push_subscriptions` | Une ligne par appareil : son adresse chez Google ou Apple, ses clés, son propriétaire |
+| `push_deliveries` | Une ligne par événement et par appareil : état, nombre d'essais, heure du prochain. Gardée 30 jours |
+| `private.push_schedule` | Adresse de la fonction et jeton qui autorise la base à l'appeler |
+
+Le navigateur n'a accès à aucune des trois : tout passe par la fonction serveur.
+
+**Changer un texte ou un délai** : `domain/notification.js` suffit. Le nombre d'essais, lui, est aussi dans le SQL (un test vérifie qu'ils sont égaux).
+
+**Ajouter un événement** : il doit d'abord exister comme tâche dans `src/modules/tasks/domain/tasks.js`. Ajoutez ensuite son texte dans `domain/notification.js`, puis
+un nouveau script dans `supabase/updates/` avec son déclencheur et son nom dans la liste `kind` autorisée. Adaptez le test qui compare les deux listes.
+
 ## Fabriquer les clés, une seule fois
 
 Ces deux clés prouvent à Google et Apple que les messages viennent de vous. À la racine du projet, avec **votre** adresse e-mail :
