@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/michel1991/ava/compare/v2.1.2...v2.2.0) (2027-01-01)
+
+
+### Nouveautés
+
+* ajoute la page « À faire » ([#11](https://github.com/michel1991/ava/issues/11)) ([826c06c](https://github.com/michel1991/ava/commit/826c06cce07137e6772b56031062f02e15a88961))
+
 ## [2.1.2](https://github.com/michel1991/ava/compare/v2.1.1...v2.1.2) (2027-01-01)
 
 
