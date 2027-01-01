@@ -12,6 +12,7 @@ dans le code. La raison des choix est dans les [décisions d'architecture](decis
 | [Chauffeurs](#chauffeurs) | |
 | [Incidents](#incidents) | |
 | [Page « À faire »](#page--à-faire-) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md) |
+| [Bouton « Prévenir »](#bouton--prévenir-) | |
 | [Notifications](#notifications) (prévues, pas disponibles) | [0012](decisions/0012-a-faire-et-notifications-sans-realtime.md), [0013](decisions/0013-relance-des-notifications.md) |
 | [Journal](#journal) | [0014](decisions/0014-journal-ecrit-par-la-base.md) |
 | [Erreurs](#erreurs) | [0007](decisions/0007-journal-des-erreurs.md) |
@@ -141,9 +142,21 @@ Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 
 Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
 
+## Bouton « Prévenir »
+
+L'application ne prévient personne toute seule. Après l'envoi d'un incident ou d'une recette, sa fiche affiche donc un encadré d'attention avec un bouton **Prévenir**.
+
+- Le bouton ouvre le partage du téléphone (WhatsApp, SMS, e-mail...) avec un message déjà écrit et l'adresse de la fiche. La personne choisit le destinataire.
+- L'encadré est montré à la personne qui a déclaré l'incident ou envoyé la recette, tant que la fiche est à traiter.
+- Le montant d'une recette n'est **jamais** dans le message. La plaque du véhicule y est, pour un incident. Ouvrir l'adresse demande un compte qui a le droit de voir la fiche.
+- Sans partage dans le navigateur (certains ordinateurs, ou une adresse en `http://`), trois boutons le remplacent : **WhatsApp**, **E-mail** et **Copier le message**. Le message est aussi affiché, pour le copier à la main.
+- L'application ne sait pas si le message est vraiment parti.
+
+Code : `src/modules/shared/ui/NotifyBanner.jsx` et `notice.js`
+
 ## Notifications
 
-**Prévues, pas disponibles.** Aujourd'hui, l'application ne prévient personne quand elle est fermée : il faut ouvrir « À faire ».
+**Prévues, pas disponibles.** Aujourd'hui, l'application ne prévient personne toute seule : il faut ouvrir « À faire », ou utiliser le bouton « Prévenir ».
 Le projet et la raison du report sont dans la fiche [0013](decisions/0013-relance-des-notifications.md).
 
 ## Journal

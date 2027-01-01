@@ -4,10 +4,11 @@ import { fmtDate } from '../../../lib/image.js'
 import { store } from '../../../lib/store.js'
 import { uuid } from '../../../lib/uuid.js'
 import { backend } from '../../backend/index.js'
-import { useCan } from '../../access/ui/session.jsx'
+import { useCan, useSession } from '../../access/ui/session.jsx'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { Async, Empty, ErrorText, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
+import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { INCIDENT_KINDS } from '../../shared/ui/messages.js'
 
 export default function Incidents({ route }) {
@@ -42,8 +43,9 @@ function IncidentList() {
   )
 }
 
-/** The address used by the "À faire" page. Shows one incident, resolved or not. */
+/** The address used by the "À faire" page and by the "Prévenir" message. Shows one incident, resolved or not. */
 function OneIncident({ id }) {
+  const me = useSession()
   const state = useLoad(async () => {
     const incident = await backend.incidents.get(id)
     return { incident, urls: incident ? await backend.incidents.photoUrls(incident.photos) : {} }
@@ -51,7 +53,19 @@ function OneIncident({ id }) {
   return (
     <Page title="Incident" back={['#/incidents', 'Incidents']}>
       <Async state={state}>
-        {({ incident, urls }) => (incident ? <IncidentCard incident={incident} urls={urls} onDone={state.reload} /> : <Empty>Incident introuvable, ou réservé à d’autres personnes.</Empty>)}
+        {({ incident, urls }) => !incident ? <Empty>Incident introuvable, ou réservé à d’autres personnes.</Empty> : (
+          <>
+            {incident.status === 'OPEN' && incident.reporterId === me.id && (
+              <NotifyBanner
+                subject="Incident à traiter"
+                text={`Incident déclaré (${INCIDENT_KINDS[incident.kind]})${incident.plate ? ` sur le véhicule ${incident.plate}` : ''}.`}
+                path={`#/incidents/${id}`}
+                saved="Votre incident est enregistré."
+              />
+            )}
+            <IncidentCard incident={incident} urls={urls} onDone={state.reload} />
+          </>
+        )}
       </Async>
     </Page>
   )
@@ -116,7 +130,7 @@ function NewIncident() {
     e.preventDefault()
     run(async () => {
       await backend.incidents.report({ id, kind: form.kind, vehicleId: form.vehicleId || null, description: form.description.trim() }, photos)
-      location.hash = '#/incidents'
+      location.hash = `#/incidents/${id}`
     })
   }
   return (
