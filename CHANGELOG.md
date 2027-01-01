@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/michel1991/ava/compare/v2.2.2...v2.3.0) (2027-01-01)
+
+
+### Nouveautés
+
+* ajoute un journal des suppressions et des changements de droits ([#20](https://github.com/michel1991/ava/issues/20)) ([ff076cc](https://github.com/michel1991/ava/commit/ff076cce90ad901adccbae185ad1626d9758c4ad))
+
 ## [2.2.2](https://github.com/michel1991/ava/compare/v2.2.1...v2.2.2) (2027-01-01)
 
 
