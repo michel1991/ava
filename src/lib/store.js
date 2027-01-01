@@ -46,9 +46,16 @@ export function supabaseStore(sb = supabase) {
 
     // Dernier contrôle de chaque véhicule (pour la liste d'accueil).
     async latestByVehicle() {
-      const rows = await inspections.list({ fields: ['id', 'vehicleId', 'createdAt', 'newCount'], newestBy: 'createdAt', limit: 500 })
+      const RECENT = 500
+      const newest = (options) => inspections.list({ fields: ['id', 'vehicleId', 'createdAt', 'newCount'], newestBy: 'createdAt', ...options })
+      const rows = await newest({ limit: RECENT })
       const out = /** @type {Record<string, typeof rows[number]>} */ ({})
       for (const r of rows) out[r.vehicleId] ??= r
+      if (rows.length < RECENT) return out
+      // Il existe des contrôles plus anciens : chercher ceux des véhicules qui n'ont rien de récent.
+      const missing = (await vehicles.list({ fields: ['id'] })).filter((v) => !out[v.id])
+      const older = await Promise.all(missing.map((v) => newest({ where: { vehicleId: v.id }, limit: 1 })))
+      for (const [r] of older) if (r) out[r.vehicleId] = r
       return out
     },
     listInspections: (vehicleId) => inspections.list({ where: { vehicleId }, newestBy: 'createdAt' }),
