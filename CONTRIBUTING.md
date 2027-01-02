@@ -269,7 +269,7 @@ Avant de fusionner une version majeure, lisez les `BREAKING CHANGE` dans la pull
 - Décrivez l'effet pour l'utilisateur dans `feat:` et `fix:` : ce texte est publié dans `CHANGELOG.md`.
 - Ne mettez jamais de mot de passe, de clé ni de donnée personnelle dans un message.
 
-Passez par une pull request : un commit envoyé directement sur `main` n'est pas contrôlé.
+Passez par une pull request : un commit envoyé directement sur `main` est refusé.
 
 **Git accepte les messages suivants, mais ils ne créent pas de version.** Le contrôle des pull requests les refuse :
 
@@ -306,14 +306,9 @@ PR_TITLE='feat: ajoute un filtre par chauffeur' node scripts/check-commits.mjs o
 Pour corriger le dernier commit de votre branche : `git commit --amend`, puis `git push --force-with-lease`. Pour un commit plus ancien :
 `git rebase -i origin/main`, puis `reword`. Ne faites jamais cela sur `main`.
 
-#### Rendre le contrôle bloquant
+Ce contrôle est obligatoire : tant qu'il est rouge, la fusion est bloquée. Voir [`main` est protégée](deploy/WORKFLOWS.md#main-est-protégée).
 
-Cette étape est à faire une seule fois, par l'administrateur du dépôt. Sans elle, le rouge avertit, mais n'empêche pas la fusion.
-
-1. Ouvrez [Settings > Rules](https://github.com/michel1991/ava/settings/rules) et créez une règle de branche (**branch ruleset**) active sur `main`.
-2. Cochez **Require status checks to pass** et ajoutez le contrôle `commits`.
-
-GitHub pourra alors vous demander d'approuver le lancement des contrôles sur les pull requests de version, car un robot les ouvre.
+Sur les pull requests de version, GitHub demande d'approuver le lancement des contrôles, car un robot les ouvre.
 Approuvez-le, attendez le vert, puis fusionnez.
 
 ### Corriger un message déjà fusionné
@@ -330,11 +325,13 @@ Puis relancez le dernier workflow **Version** dans **Actions**. Cela marche tant
 
 ## Imposer un numéro
 
-Le pied `Release-As` remplace le calcul. À réserver aux cas exceptionnels :
+Le pied `Release-As` remplace le calcul. À réserver aux cas exceptionnels. Ajoutez-le au commit d'une vraie pull request :
 
 ```bash
-git commit --allow-empty -m 'chore: prépare la version 3.0.0' -m 'Release-As: 3.0.0'
+git commit -m 'feat: ajoute le filtre par chauffeur' -m 'Release-As: 3.0.0'
 ```
+
+Au moment de la fusion, vérifiez que la ligne `Release-As: 3.0.0` est toujours dans le message proposé par GitHub.
 
 Ne modifiez pas le numéro à la main dans `package.json` ou `src/version.js`, et ne créez pas d'étiquette `v...` vous-même.
 

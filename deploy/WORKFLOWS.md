@@ -26,6 +26,16 @@ Il y a donc **deux fusions** : celle de votre changement, qui ne met rien en lig
 `chore(main): release x.y.z`, qui met tout en ligne.
 Les deux se font toujours avec **Squash and merge**.
 
+### `main` est protégée
+
+La règle [`protect-main`](https://github.com/michel1991/ava/rules) s'applique à tout le monde, administrateur compris :
+
+- rien n'arrive sur `main` sans pull request : un `git push` direct est refusé ;
+- la fusion est impossible tant que `test`, `commits` et `database` ne sont pas verts ;
+- personne ne peut supprimer `main` ni réécrire son historique.
+
+Aucune approbation n'est demandée, car GitHub ne permet pas d'approuver sa propre pull request.
+
 ### Pourquoi `deploy` est « skipped »
 
 C'est normal. Le workflow **Version** se lance à chaque envoi sur `main`, mais son étape `deploy` ne s'exécute que si une version vient
@@ -38,17 +48,19 @@ Ce n'est **pas** normal si vous venez de fusionner cette pull request : ouvrez l
 Un `refactor:`, `docs:`, `ci:` ou `build:` n'ouvre pas de pull request de version. Son code partira avec le prochain `fix:` ou `feat:` :
 le plus simple est d'attendre.
 
-S'il faut vraiment le publier tout de suite, ajoutez un commit vide. C'est ainsi que la version 2.1.1 a publié un `refactor:` :
+S'il faut vraiment le publier tout de suite :
 
-```bash
-git switch main
-git pull
-git commit --allow-empty -m 'fix: met en ligne la centralisation des noms de la base'
-git push
-```
+1. Ouvrez la pull request déjà fusionnée qui contient ce changement, et ajoutez ceci à la fin de sa description :
+   ```
+   BEGIN_COMMIT_OVERRIDE
+   fix: met en ligne la centralisation des noms de la base
+   END_COMMIT_OVERRIDE
+   ```
+2. Dans [Actions > Version](https://github.com/michel1991/ava/actions/workflows/release.yml), ouvrez la **dernière** exécution et cliquez sur **Re-run all jobs**.
+3. La pull request de version s'ouvre : [publiez-la](#3-publier-une-version) comme d'habitude.
 
-C'est une exception à la règle « pas de commit direct sur `main` ». Si `main` est protégée, l'envoi est refusé : attendez le prochain `fix:` ou `feat:`.
-Le message apparaît dans `CHANGELOG.md` : décrivez ce qui est publié.
+Ce texte remplace le message du commit pour Release Please ([documentation](https://github.com/googleapis/release-please#how-can-i-fix-release-notes)) et apparaît
+dans `CHANGELOG.md` : décrivez ce qui est publié. Cela ne marche qu'avec **Squash and merge**. L'ancienne méthode, un commit vide envoyé sur `main`, est maintenant refusée.
 
 ## 2. Ce que fait chaque fichier
 
@@ -105,7 +117,7 @@ Le commentaire `x-release-please-version` marque les lignes où le numéro est r
    ```
    Si un fichier s'affiche, faites une sauvegarde puis exécutez-le dans Supabase : [étape 1 du guide Cloudflare](DEPLOIEMENT-CLOUDFLARE.md#1-la-base).
 3. Si GitHub affiche **Approve workflows to run**, cliquez dessus et attendez le vert. GitHub le demande parce qu'un robot a ouvert la pull request.
-   Si vous fusionnez sans le faire, ces contrôles restent affichés en échec, sans avoir rien testé. La mise en production relance de toute façon les tests.
+   Sans cela, la fusion reste bloquée.
 
 **Publier**
 
@@ -222,6 +234,8 @@ Autres retours possibles : [guide Cloudflare](DEPLOIEMENT-CLOUDFLARE.md#4-reveni
 - **Les tests des pull requests n'essaient pas `deploy.yml`.** Une erreur n'apparaît qu'à la mise en ligne suivante : relisez bien et surveillez-la.
 - `deploy.yml` vient de `main`, mais les fichiers du dépôt qu'il utilise (`scripts/`, `package.json`) viennent de l'étiquette. Ne lui faites pas
   utiliser un nouveau fichier si vous voulez encore pouvoir publier les anciennes versions.
+- `test`, `commits` et `database` sont les noms de `jobs:` exigés par la règle `protect-main`. Si vous en renommez un, changez aussi la règle :
+  sinon, toutes les pull requests restent bloquées.
 - `release.yml` appelle `deploy.yml` par son chemin : si vous renommez l'un, corrigez l'autre.
 - L'action Release Please, Supabase CLI et Wrangler ont une version fixe, écrite dans les fichiers. Changez-les une par une.
   Supabase CLI est écrite deux fois, avec le même numéro : dans `deploy.yml` et dans `tests/integration/local.sh`.
