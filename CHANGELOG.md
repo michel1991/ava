@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/michel1991/ava/compare/v2.8.3...v2.9.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **incidents:** règle une dépense à rembourser depuis « À faire » ([#34](https://github.com/michel1991/ava/issues/34)) ([19ca135](https://github.com/michel1991/ava/commit/19ca1354468f3fc3c4c378a0386c7f875726501a))
+
 ## [2.8.3](https://github.com/michel1991/ava/compare/v2.8.2...v2.8.3) (2027-01-02)
 
 
