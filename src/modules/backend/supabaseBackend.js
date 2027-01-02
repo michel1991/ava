@@ -149,8 +149,10 @@ export function supabaseBackend(sb) {
         .catch(beforeScript),
       /** `handlerId`: who had it on the screen. Two people who tap at the same time do not both get it. @param {Data<'incidents'>} incident */
       async take({ id, handlerId }) {
-        const taken = await tables.incidents.update({ id, status: 'OPEN', handlerId: handlerId ?? null }, { handlerId: await uid() }, 'maybeSingle')
-        if (!taken) fail('ALREADY_TAKEN')
+        const me = await uid()
+        const taken = await tables.incidents.update({ id, status: 'OPEN', handlerId: handlerId ?? null }, { handlerId: me }, 'maybeSingle')
+        // Nothing changed, but it is already mine: the first try went through and only its answer was lost.
+        if (!taken && (await tables.incidents.get({ id }))?.handlerId !== me) fail('ALREADY_TAKEN')
       },
       /** @param {Data<'incidentEvents'>} note @param {Blob|null} [blob] */
       async addNote({ id, incidentId, body, amount = null, toRefund = false }, blob) {

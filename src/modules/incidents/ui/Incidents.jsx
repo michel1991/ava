@@ -205,7 +205,7 @@ function FollowUp({ incident, onDone }) {
     <section className="card grid gap-4">
       <h2 className="text-xl font-bold">{open ? 'Faire avancer' : 'Ajouter une note'}</h2>
       {open && incident.handlerId !== me.id && (
-        <button className="btn btn-main justify-self-start" disabled={busy} onClick={take}>{incident.handlerId ? 'Prendre le relais' : 'Je m’en occupe'}</button>
+        <button className="btn btn-main justify-self-start" disabled={busy} onClick={take}>{busy ? 'Envoi en cours…' : incident.handlerId ? 'Prendre le relais' : 'Je m’en occupe'}</button>
       )}
       <ErrorText>{error}</ErrorText>
       <NoteForm incident={incident} onDone={onDone} />
@@ -277,7 +277,7 @@ function NoteForm({ incident, onDone }) {
       </div>
       <ErrorText>{!checking && error}</ErrorText>
       <div className="flex flex-wrap gap-3">
-        <button className={`btn ${resolving ? 'btn-main' : ''}`} disabled={busy || !text.trim() || (withAmount && !Number(amount))}>{resolving ? 'Confirmer : résolu' : 'Ajouter la note'}</button>
+        <button className={`btn ${resolving ? 'btn-main' : ''}`} disabled={busy || !text.trim() || (withAmount && !Number(amount))}>{busy ? 'Envoi en cours…' : resolving ? 'Confirmer : résolu' : 'Ajouter la note'}</button>
         {incident.status === 'OPEN' && <button type="button" className="btn" disabled={busy} onClick={() => setResolving(!resolving)}>{resolving ? 'Annuler' : 'Marquer comme résolu'}</button>}
       </div>
       {checking && (

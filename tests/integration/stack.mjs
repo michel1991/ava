@@ -157,6 +157,8 @@ check('the treasurer sees it too', (await tre.incidents.get(incidentId))?.id ===
 const [first, second] = await Promise.all([code(sup.incidents.take(mine)), code(tre.incidents.take(mine))])
 check('two people tap at the same time: only one takes it', [first, second].sort().join() === 'ALREADY_TAKEN,NO_ERROR', [first, second])
 const taken = await dri.incidents.get(incidentId)
+await (taken.handlerId === sup.id ? sup : tre).incidents.take(mine)
+check('the same tap sent again after a network cut is accepted, and recorded once', (await dri.incidents.events(incidentId)).length === 1)
 check('the driver sees who is on it', [sup.id, tre.id].includes(taken.handlerId) && Boolean(taken.handlerName && taken.handledAt), taken)
 await dri.sb.from('incidents').update({ handler_id: admin.id }).eq('id', incidentId)
 check('nobody can name someone else', (await dri.incidents.get(incidentId)).handlerId === dri.id)
@@ -182,7 +184,7 @@ check('nobody writes who settled it', await direct(tre, (s) => s.from('incident_
 await tre.incidents.settle(expense.id, 'Espèces')
 check('the driver sees who settled it', (await dri.incidents.events(incidentId)).find((e) => e.id === expense.id).settledByName.startsWith('tre'))
 await refuses('an expense is settled once', admin.incidents.settle(expense.id, ''), 'ALREADY_SETTLED')
-await refuses('nor takes it', dri.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
+await refuses('nor takes it', tre.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
 const own = { ...incident, id: crypto.randomUUID() }
 await dri.incidents.report(own, [])
 await dri.incidents.resolve(own.id, 'Réparé sur place')
