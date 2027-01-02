@@ -3,7 +3,7 @@ import url from '../assets/controler-un-vehicule.mp4?url'
 import { download } from '../lib/download.js'
 import { reportError } from '../lib/errorReporter.js'
 
-export const VIDEO_BYTES = 538839 // affiché avant de télécharger ; vérifié par tests/help.test.js
+export const VIDEO_BYTES = 486049 // affiché avant de télécharger ; vérifié par tests/help.test.js
 const SIZE = (VIDEO_BYTES / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 
 // Gardée tant que l'appli est ouverte : revoir la vidéo ne télécharge rien.
