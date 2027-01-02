@@ -184,6 +184,7 @@ L'organisation des dossiers est décrite dans le [README](README.md#organisation
 | L'accès au reste des données | `src/modules/backend/` |
 | Une table, une colonne | Un nouveau fichier dans `supabase/updates/` ([règles](supabase/updates/LISEZMOI.md)) et `src/modules/shared/schema.js` |
 | Les règles d'accès de la base | `supabase/remittances.sql` |
+| Une fonction ou un trigger de la base | La liste et leur rôle : [docs/FONCTIONS-SQL.md](docs/FONCTIONS-SQL.md) |
 
 À savoir avant de commencer :
 

@@ -32,7 +32,7 @@ flowchart LR
 ```
 
 - **Le téléphone** affiche les écrans et exécute l'IA.
-- **La base** vérifie les droits du compte à chaque lecture et à chaque écriture.
+- **La base** vérifie les droits du compte à chaque lecture et à chaque écriture. Ses [fonctions et triggers](FONCTIONS-SQL.md) protègent aussi l'argent et les preuves.
 - **La fonction serveur** traite ce qui est sensible : les recettes, la création de comptes et les mots de passe.
 - **Les photos** sont privées. L'application demande pour chacune une adresse temporaire, valable une heure.
   Elle la réutilise 30 minutes : une photo déjà vue n'est pas téléchargée à nouveau.
