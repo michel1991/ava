@@ -31,7 +31,7 @@ export function Guide() {
           <span aria-hidden="true" className="btn pointer-events-none">Plus tard</span>
         </div>
       </Step>
-      <Step n={2} title="Prenez les 6 photos" text="Touchez « Commencer les photos », puis le gros bouton rond jaune. Photo réussie ? « Garder ». Sinon, « Reprendre ». L’appli passe seule à la vue suivante.">
+      <Step n={2} title="Prenez les 6 photos" text="Touchez « Commencer les photos », puis le gros bouton rond jaune. Photo réussie ? « Garder ». Sinon, « Reprendre ». Un message vous prévient si elle est floue ou trop sombre. L’appli passe seule à la vue suivante.">
         <div className="grid grid-cols-3 gap-2">
           {ZONES.map((z) => (
             <div key={z.key} className="text-sm font-semibold"><CarPicture zone={z.key} />{z.label}</div>

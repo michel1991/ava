@@ -45,6 +45,8 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
    **Commencer les photos** les enchaîne : après chaque photo, « Garder » passe à la vue suivante et « Reprendre » recommence. On peut passer une vue, ou toucher une case pour une seule photo.
 2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit. Sans elle, un contour de voiture montre où se placer.
    L'écran conseille de tourner le téléphone : à l'horizontale, ou dans le sens de la photo précédente.
+   Une photo floue ou trop sombre est signalée, avec « Reprendre » et « Garder quand même » : rien n'est bloqué. Le calcul se fait sur le téléphone, sans IA ni téléchargement.
+   Les seuils sont dans `src/lib/quality.js` ; ils sont réglés sur des photos publiques et restent à vérifier sur de vrais contrôles. Le compteur n'est jamais « trop sombre ».
 3. La photo est réduite. Si la détection est activée sur ce téléphone (un encadré le propose, avec la taille), l'IA cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
 4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
 5. La personne vérifie, puis enregistre. Si des photos de carrosserie n'ont pas été vérifiées par l'IA, elle doit activer la détection ou cocher
@@ -61,7 +63,7 @@ ferme seulement l'aide. Si un bouton ou un message de cet écran change, mettez 
 L'aide propose aussi une courte vidéo sans son (`src/assets/controler-un-vehicule.mp4`), téléchargée seulement si la personne appuie. Elle montre les photos guidées :
 si le contrôle change beaucoup, remplacez-la, ou retirez `<HelpVideo />`. Pas de vraie photo ni de vraie donnée dedans : le fichier est public.
 
-Code : `src/components/NewInspection.jsx`, `src/components/Camera.jsx`, `src/components/InspectionHelp.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
+Code : `src/components/NewInspection.jsx`, `src/components/Camera.jsx`, `src/components/InspectionHelp.jsx`, `src/lib/detect.js`, `src/lib/quality.js`, `src/lib/zones.js`, `src/lib/store.js`
 
 ## Recettes
 
