@@ -3,10 +3,11 @@ import { discrepancy, isOverdue, STATUS } from '../../remittances/domain/remitta
 
 // The only place that says who must act on what. It relies on permissions and on the people named in the record,
 // never on a role name, and follows the read rules of supabase/remittances.sql: nobody is sent to a screen they cannot open.
-// Pure: the server can call taskForRemittance() or taskForIncident() for each account.
+// Pure: the server can call taskForRemittance(), taskForIncident() or maySettle() for each account.
 
 /** @typedef {import('../../shared/database.js').Row<'remittances'>} Remittance */
 /** @typedef {import('../../shared/database.js').Row<'incidents'>} Incident */
+/** @typedef {import('../../shared/database.js').Row<'incidentEvents'>} IncidentEvent */
 /** `driverId`: the driver linked to this account, if any. @typedef {{ id: string, isActive: boolean, permissions: string[], driverId?: string|null }} Actor */
 
 // Nothing in the database says these are done: the person says so, or they leave after KEEP_DAYS.
@@ -51,12 +52,22 @@ export function taskForIncident(actor, i, now = new Date()) {
   return reportedByMe && i.resolvedByName !== i.reporterName && isRecent(i.resolvedAt, now) ? 'INCIDENT_RESOLVED' : null
 }
 
-/** Everything that waits for this person. @param {Actor} actor @param {Remittance[]} remittances @param {Incident[]} incidents */
-export function tasksFor(actor, remittances, incidents, now = new Date()) {
+/** Who settles the expenses of the others. Same rule as "settle" in supabase/updates/20270102131036_settle_expense.sql. @param {Actor} actor */
+export const settlesExpenses = (actor) => can(actor, 'incident.handle') && can(actor, 'incident.read.all')
+
+/** Is this note an expense that this person can settle? Never their own. @param {Actor} actor @param {IncidentEvent} e */
+export const maySettle = (actor, e) => Boolean(settlesExpenses(actor) && e.toRefund && !e.settledAt && e.authorId !== actor.id)
+
+/**
+ * Everything that waits for this person. `expenses`: notes to refund, whatever became of their incident.
+ * @param {Actor} actor @param {Remittance[]} remittances @param {Incident[]} incidents @param {IncidentEvent[]} expenses
+ */
+export function tasksFor(actor, remittances, incidents, expenses, now = new Date()) {
   const task = (type, area, record) => ({ id: `${type}/${record.id}`, type, path: `#/${area}/${record.id}`, record })
   const all = [
     ...remittances.map((r) => task(taskForRemittance(actor, r, now), 'remittances', r)),
     ...incidents.map((i) => task(taskForIncident(actor, i, now), 'incidents', i)),
+    ...expenses.filter((e) => maySettle(actor, e)).map((e) => ({ id: `SETTLE_EXPENSE/${e.id}`, type: 'SETTLE_EXPENSE', path: `#/incidents/${e.incidentId}`, record: e })),
   ].filter((t) => t.type)
   // A supervisor who also drives gets the same remittance twice.
   return [...new Map(all.map((t) => [t.id, t])).values()]

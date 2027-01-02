@@ -176,6 +176,14 @@ check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.sta
 await refuses('nobody rewrites the explanation afterwards', admin.incidents.resolve(incidentId, 'Autre texte'), 'INCIDENT_IS_CLOSED')
 await tre.incidents.addNote({ id: crypto.randomUUID(), incidentId, body: 'Remboursé', amount: 3000 })
 check('a note can still be added, without reopening it', (await dri.incidents.events(incidentId)).length === 4 && (await dri.incidents.get(incidentId)).status === 'RESOLVED')
+const expense = { id: crypto.randomUUID(), incidentId, body: 'Rustine', amount: 2000, toRefund: true }
+await dri.incidents.addNote(expense)
+await refuses('the supervisor does not settle an expense', sup.incidents.settle(expense.id, ''), 'FORBIDDEN')
+await refuses('nor does its author', dri.incidents.settle(expense.id, ''), 'FORBIDDEN')
+check('nobody writes who settled it', await direct(tre, (s) => s.from('incident_events').update({ settled_by: admin.id }).eq('id', expense.id)))
+await tre.incidents.settle(expense.id, 'Espèces')
+check('the driver sees who settled it', (await dri.incidents.events(incidentId)).find((e) => e.id === expense.id).settledByName.startsWith('tre'))
+await refuses('an expense is settled once', admin.incidents.settle(expense.id, ''), 'ALREADY_SETTLED')
 await refuses('nor takes it', tre.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
 const own = { ...incident, id: crypto.randomUUID() }
 await dri.incidents.report(own, [])

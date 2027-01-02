@@ -5,7 +5,7 @@ import { renameKeys, toCamel, toSnake } from '../shared/database.js'
 import { fail } from '../shared/errors.js'
 import { systemClock, webCrypto } from '../shared/runtime.js'
 import { assertCan, can, DEFAULT_ROLES } from '../access/domain/permissions.js'
-import { tasksFor } from '../tasks/domain/tasks.js'
+import { maySettle, tasksFor } from '../tasks/domain/tasks.js'
 import { makeRemittanceUseCases } from '../remittances/application/index.js'
 
 // Demo mode: same use cases as the server, other adapters. Everything stays in this browser.
@@ -255,7 +255,7 @@ export function demoBackend() {
       /** @param {import('../tasks/domain/tasks.js').Actor} a */
       async list(a) {
         const driverId = (await all('drivers')).find((d) => d.userId === a.id)?.id
-        return tasksFor({ ...a, driverId }, await visibleRemittances(), await visibleIncidents())
+        return tasksFor({ ...a, driverId }, await visibleRemittances(), await visibleIncidents(), await all('incidentEvents'))
       },
     },
     incidents: {
@@ -284,6 +284,13 @@ export function demoBackend() {
         const photo = blob ? `${a.id}/${incidentId}/note-${id}.jpg` : null
         if (blob) await put('files', photo, blob)
         await incidentEvent(a, { id, incidentId, kind: 'NOTE', body, amount, toRefund, photo })
+      },
+      async settle(id, comment) {
+        const a = await me()
+        const note = await get('incidentEvents', id)
+        if (note?.settledAt) fail('ALREADY_SETTLED')
+        if (!note || !maySettle(a, note)) fail('FORBIDDEN')
+        await put('incidentEvents', id, { ...note, settledBy: a.id, settledByName: a.name, settledAt: new Date().toISOString(), settledComment: comment || null })
       },
       async resolve(id, resolution) {
         const { a, incident } = await openIncident(id)

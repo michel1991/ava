@@ -46,3 +46,11 @@ it('an answer that stops in the middle fails as well', async () => {
   await vi.advanceTimersByTimeAsync(READ_MS)
   expect(await code).toBe('NETWORK')
 })
+
+it('an expense whose answer was lost is not settled twice: the second try says it is done', async () => {
+  const lost = failure(open().incidents.settle('e', 'Espèces'))
+  await vi.advanceTimersByTimeAsync(READ_MS)
+  expect(await lost).toBe('NETWORK') // the dialog stays open with its comment
+  vi.stubGlobal('fetch', async () => Response.json({ code: 'P0001', message: 'ALREADY_SETTLED' }, { status: 400 }))
+  expect(await failure(open().incidents.settle('e', 'Espèces'))).toBe('ALREADY_SETTLED') // the screen then shows who settled it
+})

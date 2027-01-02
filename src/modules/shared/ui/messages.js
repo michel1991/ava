@@ -35,6 +35,8 @@ const MESSAGES = {
   ROLE_IN_USE: 'Ce rôle est encore attribué à des comptes.',
   INCIDENT_IS_CLOSED: 'Cet incident est déjà résolu.',
   ALREADY_TAKEN: 'Une autre personne vient de prendre cet incident en charge.',
+  ALREADY_SETTLED: 'Une autre personne vient de régler cette dépense.',
+  OWN_EXPENSE: 'Une autre personne doit régler votre dépense.',
   DEMO_ONLY: 'Indisponible en mode démo : il n’y a pas de vrais comptes.',
 }
 
@@ -73,7 +75,7 @@ export const PERMISSION_GROUPS = [
   ['Incidents', {
     'incident.report': 'Déclarer un incident',
     'incident.handle': 'Suivre et résoudre ses incidents et ceux de ses chauffeurs',
-    'incident.read.all': 'Voir tous les incidents, et les résoudre avec le droit de suivre',
+    'incident.read.all': 'Voir tous les incidents. Avec le droit de suivre : les résoudre et régler les dépenses',
   }],
   ['Administration', {
     'access.manage': 'Gérer les rôles, les droits et les comptes',

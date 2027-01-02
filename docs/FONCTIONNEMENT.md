@@ -136,14 +136,16 @@ Code : `src/modules/drivers/`
 
 - Envoyer l'argent ne résout pas l'incident : il est résolu quand la réparation est faite.
 - Une note ne se modifie pas et ne s'efface pas. Une erreur se corrige par une nouvelle note.
-- La fiche affiche le total noté et la part à rembourser. Ce n'est pas le coût exact : l'argent envoyé, puis la dépense payée avec, comptent deux fois si les deux sont notés.
+- La fiche affiche le total noté et la part encore à rembourser. Ce n'est pas le coût exact : l'argent envoyé, puis la dépense payée avec, comptent deux fois si les deux sont notés.
 - Avec un montant, un résumé est à vérifier avant d'enregistrer. Sans montant, la note part tout de suite.
-- L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette, et les
-  remboursements ne sont pas suivis.
+- L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette.
+- Une dépense « À me rembourser » attend dans « À faire » chez le trésorier et l'administrateur, même si l'incident est résolu. L'un d'eux
+  appuie sur **C'est réglé**, avec un commentaire facultatif, puis vérifie un résumé (montant, personne, incident) et confirme. Un refus s'écrit dans ce commentaire. C'est définitif, et personne ne
+  règle sa propre dépense. Pas de remboursement partiel.
 
 Les incidents s'écrivent directement dans la base, sans passer par la fonction serveur.
 
-Code : `src/modules/incidents/`, `supabase/updates/20270102124040_incident_follow_up.sql`. Raisons : fiche [0016](decisions/0016-suivre-un-incident-a-plusieurs.md)
+Code : `src/modules/incidents/`, `supabase/updates/20270102124040_incident_follow_up.sql`. Raisons : fiches [0016](decisions/0016-suivre-un-incident-a-plusieurs.md) et [0017](decisions/0017-regler-une-depense.md)
 
 ## Page « À faire »
 
@@ -158,6 +160,7 @@ Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 | Incident à traiter | Qui peut traiter cet incident, tant que personne ne s'en occupe. Pas le chauffeur qui l'a déclaré, s'il a un superviseur |
 | Incident dont vous vous occupez | La personne qui s'en occupe |
 | Incident pris en charge | La personne qui l'a déclaré |
+| Dépense à rembourser | Qui suit tous les incidents, sauf la personne qui a payé |
 | Incident résolu | La personne qui l'a déclaré |
 
 - La liste se met à jour à l'ouverture, au retour sur l'application, et toutes les 5 minutes à l'écran (`TASKS_REFRESH_MINUTES`).
