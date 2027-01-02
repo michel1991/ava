@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.1](https://github.com/michel1991/ava/compare/v2.7.0...v2.7.1) (2027-01-02)
+
+
+### Performances
+
+* **photos:** réduit de 60 % le poids des photos envoyées ([#35](https://github.com/michel1991/ava/issues/35)) ([3d40703](https://github.com/michel1991/ava/commit/3d407035f9ef9ba154ec8619c2c77721a6310fd6))
+
 ## [2.7.0](https://github.com/michel1991/ava/compare/v2.6.0...v2.7.0) (2027-01-02)
 
 
