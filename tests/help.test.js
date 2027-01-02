@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { DRAWINGS } from '../src/components/carDrawings.jsx'
+import HelpVideo, { VIDEO_BYTES } from '../src/components/HelpVideo.jsx'
 import { Guide } from '../src/components/InspectionHelp.jsx'
 import { ZONES } from '../src/lib/zones.js'
 
@@ -24,4 +25,8 @@ it('uses the words of the screen', () => {
     expect(screen).toContain(words)
     expect(guide).toContain(words)
   }
+})
+it('announces the real size of the video, and loads nothing before a tap', () => {
+  expect(statSync('src/assets/controler-un-vehicule.mp4').size).toBe(VIDEO_BYTES)
+  expect(renderToStaticMarkup(createElement(HelpVideo))).not.toMatch(/<video|\.mp4/)
 })

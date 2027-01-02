@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ZONES } from '../lib/zones.js'
+import HelpVideo from './HelpVideo.jsx'
 import { CarPicture, DENT } from './carDrawings.jsx'
 
 // Aide du contrôle, à lire en une minute. Elle s'ouvre par-dessus l'écran, qui reste monté : photos et saisie sont gardées.
@@ -111,6 +112,7 @@ export default function InspectionHelp() {
           </div>
           <div className="mx-auto grid max-w-xl gap-6 px-4 pt-5 pb-8">
             <p className="text-lg font-semibold">Vos photos et votre saisie sont gardées pendant que vous lisez.</p>
+            <HelpVideo />
             <Guide />
             <button type="button" className="btn btn-main text-lg" onClick={close}>J’ai compris</button>
           </div>

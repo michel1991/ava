@@ -56,6 +56,9 @@ Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans mod�
 Le bouton **Aide** ouvre un guide en images par-dessus le contrôle : ni les photos ni la saisie ne sont perdues, et le bouton Retour du téléphone
 ferme seulement l'aide. Si un bouton ou un message de cet écran change, mettez aussi à jour `src/components/InspectionHelp.jsx`.
 
+L'aide propose aussi une courte vidéo sans son (`src/assets/controler-un-vehicule.mp4`), téléchargée seulement si la personne appuie. Elle montre les écrans de la
+version 2.11 : si le contrôle change beaucoup, remplacez-la, ou retirez `<HelpVideo />`. Pas de vraie photo ni de vraie donnée dedans : le fichier est public.
+
 Code : `src/components/NewInspection.jsx`, `src/components/InspectionHelp.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
 
 ## Recettes
