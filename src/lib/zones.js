@@ -9,3 +9,5 @@ export const ZONES = [
   { key: 'compteur', label: 'Compteur', ai: false, tip: 'Kilométrage et voyants lisibles, moteur allumé.' },
 ]
 export const ZONE = Object.fromEntries(ZONES.map((z) => [z.key, z]))
+/** Vue à photographier ensuite : la première sans photo après `current` (depuis le début sans `current`). Une vue passée n'est pas redemandée. */
+export const nextZone = (taken, current) => ZONES.slice(ZONES.findIndex((z) => z.key === current) + 1).find((z) => !taken[z.key])?.key ?? null

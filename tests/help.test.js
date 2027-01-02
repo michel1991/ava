@@ -20,8 +20,8 @@ it('says that scratches are not detected, as long as the model does not know the
   expect(guide).toContain('ne voit pas les rayures')
 })
 it('uses the words of the screen', () => {
-  const screen = ['NewInspection', 'DamageDetection'].map((f) => readFileSync(`src/components/${f}.jsx`, 'utf8')).join()
-  for (const words of ['Activer', 'Plus tard', 'Enregistrer le contrôle']) {
+  const screen = ['NewInspection', 'DamageDetection', 'Camera'].map((f) => readFileSync(`src/components/${f}.jsx`, 'utf8')).join()
+  for (const words of ['Activer', 'Plus tard', 'Commencer les photos', 'Garder', 'Reprendre', 'Enregistrer le contrôle']) {
     expect(screen).toContain(words)
     expect(guide).toContain(words)
   }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ZONES } from '../lib/zones.js'
 import HelpVideo from './HelpVideo.jsx'
-import { CarPicture, DENT } from './carDrawings.jsx'
+import { CarPicture, DENT, OUTLINES } from './carDrawings.jsx'
 
 // Aide du contrôle, à lire en une minute. Elle s'ouvre par-dessus l'écran, qui reste monté : photos et saisie sont gardées.
 // Elle est dans le code principal et non chargée à l'ouverture : quelques Ko, et elle s'ouvre même quand le réseau vient de couper.
@@ -31,14 +31,14 @@ export function Guide() {
           <span aria-hidden="true" className="btn pointer-events-none">Plus tard</span>
         </div>
       </Step>
-      <Step n={2} title="Prenez les 6 photos" text="Touchez une case « + », puis le gros bouton rond jaune.">
+      <Step n={2} title="Prenez les 6 photos" text="Touchez « Commencer les photos », puis le gros bouton rond jaune. Photo réussie ? « Garder ». Sinon, « Reprendre ». L’appli passe seule à la vue suivante.">
         <div className="grid grid-cols-3 gap-2">
           {ZONES.map((z) => (
             <div key={z.key} className="text-sm font-semibold"><CarPicture zone={z.key} />{z.label}</div>
           ))}
         </div>
       </Step>
-      <Step n={3} title="Mettez-vous au même endroit" text="L’ancienne photo apparaît, transparente. Bougez jusqu’à ce que les deux voitures se superposent. Au premier contrôle, il n’y a pas d’ancienne photo.">
+      <Step n={3} title="Mettez-vous au même endroit" text="L’ancienne photo apparaît, transparente. Bougez jusqu’à ce que les deux voitures se superposent. Au premier contrôle, un contour de voiture la remplace.">
         <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
           <div>
             <CarPicture zone="avant"><Ghost dx={17} dy={-9} /></CarPicture>
@@ -75,7 +75,7 @@ export function Guide() {
 }
 const Ghost = ({ dx, dy }) => (
   <svg x={dx} y={dy} width="160" height="120" viewBox="0 0 160 120" opacity=".5">
-    <path d="M27 92V64q0-9 11-13h5l10-24q2-5 8-5h38q6 0 8 5l10 24h5q11 4 11 13v28q0 4-5 4v7h-16v-7H48v7H32v-7q-5 0-5-4Z" fill="#fff" stroke="#173b59" strokeWidth="2" />
+    <g fill="#fff" stroke="#173b59" strokeWidth="2">{OUTLINES.avant}</g>
   </svg>
 )
 

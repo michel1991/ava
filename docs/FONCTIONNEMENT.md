@@ -42,7 +42,9 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 ## Véhicules et contrôles
 
 1. On choisit un véhicule, puis **on photographie six zones** : avant, côté droit, arrière, côté gauche, intérieur et compteur.
-2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit.
+   **Commencer les photos** les enchaîne : après chaque photo, « Garder » passe à la vue suivante et « Reprendre » recommence. On peut passer une vue, ou toucher une case pour une seule photo.
+2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit. Sans elle, un contour de voiture montre où se placer.
+   L'écran conseille de tourner le téléphone : à l'horizontale, ou dans le sens de la photo précédente.
 3. La photo est réduite. Si la détection est activée sur ce téléphone (un encadré le propose, avec la taille), l'IA cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
 4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
 5. La personne vérifie, puis enregistre. Si des photos de carrosserie n'ont pas été vérifiées par l'IA, elle doit activer la détection ou cocher
@@ -57,9 +59,9 @@ Le bouton **Aide** ouvre un guide en images par-dessus le contrôle : ni les pho
 ferme seulement l'aide. Si un bouton ou un message de cet écran change, mettez aussi à jour `src/components/InspectionHelp.jsx`.
 
 L'aide propose aussi une courte vidéo sans son (`src/assets/controler-un-vehicule.mp4`), téléchargée seulement si la personne appuie. Elle montre les écrans de la
-version 2.11 : si le contrôle change beaucoup, remplacez-la, ou retirez `<HelpVideo />`. Pas de vraie photo ni de vraie donnée dedans : le fichier est public.
+version 2.11, sans « Commencer les photos » ni « Garder » : elle est à refaire. Si le contrôle change encore beaucoup, remplacez-la, ou retirez `<HelpVideo />`. Pas de vraie photo ni de vraie donnée dedans : le fichier est public.
 
-Code : `src/components/NewInspection.jsx`, `src/components/InspectionHelp.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
+Code : `src/components/NewInspection.jsx`, `src/components/Camera.jsx`, `src/components/InspectionHelp.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
 
 ## Recettes
 
