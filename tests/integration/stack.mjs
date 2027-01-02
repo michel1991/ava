@@ -157,6 +157,8 @@ check('the treasurer sees it too', (await tre.incidents.get(incidentId))?.id ===
 const [first, second] = await Promise.all([code(sup.incidents.take(mine)), code(tre.incidents.take(mine))])
 check('two people tap at the same time: only one takes it', [first, second].sort().join() === 'ALREADY_TAKEN,NO_ERROR', [first, second])
 const taken = await dri.incidents.get(incidentId)
+await (taken.handlerId === sup.id ? sup : tre).incidents.take(mine)
+check('the same tap sent again after a network cut is accepted, and recorded once', (await dri.incidents.events(incidentId)).length === 1)
 check('the driver sees who is on it', [sup.id, tre.id].includes(taken.handlerId) && Boolean(taken.handlerName && taken.handledAt), taken)
 await dri.sb.from('incidents').update({ handler_id: admin.id }).eq('id', incidentId)
 check('nobody can name someone else', (await dri.incidents.get(incidentId)).handlerId === dri.id)
@@ -174,7 +176,7 @@ check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.sta
 await refuses('nobody rewrites the explanation afterwards', admin.incidents.resolve(incidentId, 'Autre texte'), 'INCIDENT_IS_CLOSED')
 await tre.incidents.addNote({ id: crypto.randomUUID(), incidentId, body: 'Remboursé', amount: 3000 })
 check('a note can still be added, without reopening it', (await dri.incidents.events(incidentId)).length === 4 && (await dri.incidents.get(incidentId)).status === 'RESOLVED')
-await refuses('nor takes it', dri.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
+await refuses('nor takes it', tre.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
 const own = { ...incident, id: crypto.randomUUID() }
 await dri.incidents.report(own, [])
 await dri.incidents.resolve(own.id, 'Réparé sur place')
