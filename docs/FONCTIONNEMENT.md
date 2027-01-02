@@ -123,8 +123,8 @@ Code : `src/modules/drivers/`
 3. Une personne autorisée appuie sur **Je m'en occupe** : l'incident est « En cours », avec son nom et l'heure. Une autre peut **prendre le relais**.
 4. Chacune ajoute des **notes de suivi** : un texte obligatoire, une photo facultative (reçu, réparation) et, si elle le veut,
    un montant. Une personne qui a payé avec son argent coche « À me rembourser ».
-5. L'une d'elles le résout en écrivant ce qui a été fait. Ce texte est obligatoire et ne change plus. L'incident ne se rouvre pas,
-   mais on peut encore ajouter une note, par exemple pour un remboursement.
+5. L'une d'elles le résout en écrivant ce qui a été fait. Ce texte est obligatoire et ne change plus. Elle peut y joindre un montant et une photo, comme
+   dans une note : un chauffeur qui paie lui-même une petite panne fait tout en une fois. L'incident ne se rouvre pas, mais on peut encore ajouter une note, par exemple pour un remboursement.
 
 | Rôle de départ | Déclarer | Suivre et résoudre |
 |---|---|---|
@@ -135,6 +135,7 @@ Code : `src/modules/drivers/`
 
 - Envoyer l'argent ne résout pas l'incident : il est résolu quand la réparation est faite.
 - Une note ne se modifie pas et ne s'efface pas. Une erreur se corrige par une nouvelle note.
+- La fiche affiche le total noté et la part à rembourser. Ce n'est pas le coût exact : l'argent envoyé, puis la dépense payée avec, comptent deux fois si les deux sont notés.
 - L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette, et les
   remboursements ne sont pas suivis.
 

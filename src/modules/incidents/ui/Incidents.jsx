@@ -129,6 +129,9 @@ function IncidentCard({ incident: i, urls, link }) {
 /** @param {{ events: IncidentEvent[], urls: Record<string, string> }} props */
 function History({ events, urls }) {
   const [zoom, setZoom] = useState(null)
+  const amounts = events.filter((e) => e.amount)
+  const total = (list) => fcfa(list.reduce((sum, e) => sum + e.amount, 0))
+  const toRefund = amounts.filter((e) => e.toRefund)
   return (
     <section className="card grid gap-3">
       <h2 className="text-xl font-bold">Suivi</h2>
@@ -146,6 +149,7 @@ function History({ events, urls }) {
           </li>
         ))}
       </ol>
+      {amounts.length > 1 && <p className="font-semibold">Total noté : {total(amounts)}{toRefund.length > 0 && `, dont ${total(toRefund)} à rembourser`}</p>}
       <Lightbox src={zoom} onClose={() => setZoom(null)} />
     </section>
   )
@@ -164,8 +168,7 @@ function FollowUp({ incident, onDone }) {
         <button className="btn btn-main justify-self-start" disabled={busy} onClick={take}>{incident.handlerId ? 'Prendre le relais' : 'Je m’en occupe'}</button>
       )}
       <ErrorText>{error}</ErrorText>
-      <AddNote incident={incident} onDone={onDone} />
-      {open && <Resolve incident={incident} onDone={onDone} />}
+      <NoteForm incident={incident} onDone={onDone} />
     </section>
   )
 }
@@ -177,8 +180,12 @@ const Check = ({ checked, onChange, children }) => (
   </label>
 )
 
-/** @param {{ incident: Incident, onDone: () => any }} props */
-function AddNote({ incident, onDone }) {
+/**
+ * One form for a note and for the resolution: a driver who pays a small repair does everything at once.
+ * @param {{ incident: Incident, onDone: () => any }} props
+ */
+function NoteForm({ incident, onDone }) {
+  const [resolving, setResolving] = useState(false)
   const [id, setId] = useState(uuid) // kept until the note is saved: sent again after a network cut, it is not recorded twice
   const [text, setText] = useState('')
   const [withAmount, setWithAmount] = useState(false)
@@ -189,7 +196,13 @@ function AddNote({ incident, onDone }) {
   const submit = (e) => {
     e.preventDefault()
     run(async () => {
-      await backend.incidents.addNote({ id, incidentId: incident.id, body: text.trim(), amount: withAmount ? Number(amount) : null, toRefund: withAmount && toRefund }, photo)
+      const body = text.trim()
+      // The note first: if the network cuts in between, sending again finds it and goes on.
+      if (!resolving || withAmount || photo) {
+        await backend.incidents.addNote({ id, incidentId: incident.id, body, amount: withAmount ? Number(amount) : null, toRefund: withAmount && toRefund }, photo)
+      }
+      if (resolving) await backend.incidents.resolve(incident.id, body)
+      setResolving(false)
       setId(uuid())
       setText('')
       setWithAmount(false)
@@ -201,8 +214,8 @@ function AddNote({ incident, onDone }) {
   }
   return (
     <form className="grid gap-3" onSubmit={submit}>
-      <label className="label">Note de suivi
-        <textarea className="field py-2" rows={2} maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} placeholder="Garage appelé, pièce commandée…" />
+      <label className="label">{resolving ? 'Ce qui a été fait' : 'Note de suivi'}
+        <textarea className="field py-2" rows={2} maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} placeholder={resolving ? 'Huile remplacée, pneu changé…' : 'Garage appelé, pièce commandée…'} />
       </label>
       <Check checked={withAmount} onChange={setWithAmount}>Ajouter un montant</Check>
       {withAmount && (
@@ -217,24 +230,10 @@ function AddNote({ incident, onDone }) {
         <PhotoField label="Photo (facultatif)" tip="Montrez le reçu ou la réparation." value={photo} onChange={setPhoto} />
       </div>
       <ErrorText>{error}</ErrorText>
-      <button className="btn justify-self-start" disabled={busy || !text.trim() || (withAmount && !Number(amount))}>Ajouter la note</button>
-    </form>
-  )
-}
-
-/** @param {{ incident: Incident, onDone: () => any }} props */
-function Resolve({ incident, onDone }) {
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-  const { busy, error, run } = useAction()
-  if (!open) return <button className="btn justify-self-start" onClick={() => setOpen(true)}>Marquer comme résolu</button>
-  return (
-    <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), run(async () => (await backend.incidents.resolve(incident.id, text.trim()), await onDone())))}>
-      <label className="label">Ce qui a été fait
-        <textarea className="field py-2" rows="2" maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <ErrorText>{error}</ErrorText>
-      <button className="btn btn-main justify-self-start" disabled={busy || !text.trim()}>Enregistrer</button>
+      <div className="flex flex-wrap gap-3">
+        <button className={`btn ${resolving ? 'btn-main' : ''}`} disabled={busy || !text.trim() || (withAmount && !Number(amount))}>{resolving ? 'Confirmer : résolu' : 'Ajouter la note'}</button>
+        {incident.status === 'OPEN' && <button type="button" className="btn" disabled={busy} onClick={() => setResolving(!resolving)}>{resolving ? 'Annuler' : 'Marquer comme résolu'}</button>}
+      </div>
     </form>
   )
 }
