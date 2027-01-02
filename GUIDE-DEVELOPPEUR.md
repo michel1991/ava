@@ -277,7 +277,7 @@ SUPABASE_PROJECT_ID=ava-test npx supabase@3.8.0 stop --no-backup
 
 | Message | Solution |
 |---|---|
-| `Cannot connect to the Docker daemon` | Docker n'est pas démarré |
+| `failed to connect to the docker API` | Docker n'est pas démarré |
 | `port is already allocated` | Un autre Supabase tourne : arrêtez-le avec `npx supabase@3.8.0 stop` dans son dossier |
 | `La version 2 est déjà installée` | Un test lancé avec `KEEP=1` est resté allumé : effacez-le avec la commande ci-dessus |
 
