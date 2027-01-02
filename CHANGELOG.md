@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.1](https://github.com/michel1991/ava/compare/v2.8.0...v2.8.1) (2027-01-02)
+
+
+### Performances
+
+* demande le profil et les droits en même temps à l'ouverture ([#39](https://github.com/michel1991/ava/issues/39)) ([4ea60cf](https://github.com/michel1991/ava/commit/4ea60cf6f63cdb2665bf9a1f58a07261a527479d))
+
 ## [2.8.0](https://github.com/michel1991/ava/compare/v2.7.2...v2.8.0) (2027-01-02)
 
 
