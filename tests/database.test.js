@@ -10,12 +10,22 @@ import { BUCKETS, TABLES } from '../src/modules/shared/schema.js'
 const updates = readdirSync('supabase/updates').filter((f) => f.endsWith('.sql')).sort()
 const allSql = () => ['schema.sql', 'remittances.sql', ...updates.map((f) => `updates/${f}`)].map((f) => readFileSync(`supabase/${f}`, 'utf8')).join('\n')
 
+/** 20270115093000_mileage.sql: a date and a time that exist, then the subject in snake_case. */
+function isTimestamped(name) {
+  const [, ...parts] = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/.exec(name) ?? []
+  if (!parts.length) return false
+  const [year, month, day, hour, minute, second] = parts
+  const iso = `${year}-${month}-${day}T${hour}:${minute}:${second}.000Z`
+  const date = new Date(iso)
+  return !Number.isNaN(date.getTime()) && date.toISOString() === iso // 31 February would become 3 March
+}
+
 /** Why a script of supabase/updates could lose data or fail when "migrate" runs it again. */
 function updateProblems(name, text) {
   // The body of a function is not run by the script. A `do $$` block is, so it stays checked.
   const sql = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/create or replace function[^$;]+\$\$[\s\S]*?\$\$/gi, '')
   return [
-    [!/^\d{4}-\d\d-\d\d-[a-z0-9-]+\.sql$/.test(name), 'name it YYYY-MM-DD-subject.sql'],
+    [!isTimestamped(name), 'name it YYYYMMDDHHmmss_subject.sql, in UTC'],
     [/\b(drop\s+(table|column|schema)|truncate|delete\s+from)\b/i.test(sql), 'it deletes data'],
     [/^\s*(begin|commit|rollback)\s*;/im.test(sql), 'no begin / commit: migrate already uses a transaction'],
     [/\b(create\s+table|add\s+column)\s+(?!if\s+not\s+exists)/i.test(sql), 'add "if not exists", the script runs several times'],
@@ -109,11 +119,20 @@ it('a query is sent with the names of the database', async () => {
 
 it('the scripts of supabase/updates keep the data and can run again', () => {
   expect(updates.flatMap((f) => updateProblems(f, readFileSync(`supabase/updates/${f}`, 'utf8')))).toEqual([])
-  expect(updateProblems('2027-01-15-mileage.sql', 'alter table public.vehicles add column if not exists mileage integer;')).toEqual([])
+  expect(updateProblems('20270115093000_mileage.sql', 'alter table public.vehicles add column if not exists mileage integer;')).toEqual([])
   expect(updateProblems('mileage.sql', 'begin;\ndrop table public.vehicles;\ncreate table public.a (\n  id int\n);\ncommit;')).toHaveLength(4)
   const purge = 'begin delete from public.a; end $$;'
-  expect(updateProblems('2027-01-15-purge.sql', `create or replace function public.purge() returns trigger language plpgsql as $$ ${purge}`)).toEqual([])
-  expect(updateProblems('2027-01-15-purge.sql', `do $$ ${purge}`)).toHaveLength(1)
+  expect(updateProblems('20270115093000_purge.sql', `create or replace function public.purge() returns trigger language plpgsql as $$ ${purge}`)).toEqual([])
+  expect(updateProblems('20270115093000_purge.sql', `do $$ ${purge}`)).toHaveLength(1)
+})
+
+it('the names of the scripts give the order they run in', () => {
+  const valid = ['20270115093000_mileage.sql', '20280229235959_trip_2.sql']
+  const invalid = ['2027-01-15-mileage.sql', '20270115_mileage.sql', '202701150930_mileage.sql', '20270115093000123_mileage.sql', '20270115093000-mileage.sql',
+    '20270115093000_Mileage.sql', '20270115093000_kilométrage.sql', '20270115093000.sql', '20270231093000_mileage.sql', '20270115250000_mileage.sql']
+  expect([...valid, ...invalid].filter(isTimestamped)).toEqual(valid)
+  const times = updates.map((f) => f.slice(0, 14))
+  expect(times.filter((t, i) => times.indexOf(t) !== i)).toEqual([]) // the same second twice: the order would depend on the subject
 })
 
 it('the activity log only follows columns that exist', () => {

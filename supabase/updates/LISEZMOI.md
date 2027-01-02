@@ -1,7 +1,7 @@
 # Nouveaux scripts de la base
 
-Déposez ici un fichier par changement de la base : `AAAA-MM-JJ-sujet.sql`, par exemple `2027-01-15-kilometrage.sql`.
-Le nom donne l'ordre d'exécution.
+Déposez ici un fichier par changement de la base : `AAAAMMJJHHmmss_sujet.sql`, par exemple `20270115093000_kilometrage.sql`.
+Le nom commence par la date et l'heure UTC : il donne l'ordre d'exécution ([règle](../../CONTRIBUTING.md#nommer-un-script-de-base-de-données)).
 
 - **Kubernetes** : le Job `migrate` exécute `remittances.sql`, puis tous les fichiers de ce dossier, à chaque lancement.
 - **Supabase en ligne** : exécutez le nouveau fichier à la main dans **SQL Editor**, avant la mise en production.
@@ -15,7 +15,7 @@ Règles, vérifiées en partie par `npm test` :
 5. Ajoutez la table ou la colonne dans `src/modules/shared/schema.js`. Ne modifiez plus un script déjà publié : ajoutez-en un autre.
 
 ```sql
--- 2027-01-15-kilometrage.sql : ajoute le kilométrage d'un véhicule
+-- 20270115093000_kilometrage.sql : ajoute le kilométrage d'un véhicule
 alter table public.vehicles add column if not exists mileage integer;
 ```
 
