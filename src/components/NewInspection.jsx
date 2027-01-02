@@ -5,9 +5,10 @@ import { shrink } from '../lib/image.js'
 import { uuid } from '../lib/uuid.js'
 import { messageFor } from '../modules/shared/ui/messages.js'
 import { detect, loadModel, markNew, modelStatus } from '../lib/detect.js'
-import { ZONES } from '../lib/zones.js'
+import { nextZone, ZONES } from '../lib/zones.js'
 import { PhotoBoxes } from './ui.jsx'
 import Camera from './Camera.jsx'
+import { OUTLINES } from './carDrawings.jsx'
 import { DetectionBanner, UncheckedPhotos } from './DamageDetection.jsx'
 import InspectionHelp from './InspectionHelp.jsx'
 
@@ -18,6 +19,7 @@ export default function NewInspection({ vehicleId, user }) {
   const [ai, setAi] = useState(/** @type {import('./DamageDetection.jsx').Ai} */ ({ state: 'checking' }))
   const [shots, setShots] = useState({}) // zone -> { blob, url, detections, busy }
   const [cam, setCam] = useState(null) // zone en cours de prise de vue
+  const [guided, setGuided] = useState(false) // vrai : les vues s'enchaînent ; faux : une seule photo
   const [form, setForm] = useState({ km: '', driver: '', note: '' })
   const [id] = useState(uuid) // gardé d'un essai à l'autre : une coupure du réseau ne crée pas de doublon
   const [saving, setSaving] = useState(false)
@@ -50,6 +52,29 @@ export default function NewInspection({ vehicleId, user }) {
     }).catch((e) => (reportError(e), setNotLoaded(true)))
   }, [vehicleId, checkAi])
 
+  // Une entrée d'historique pendant que la caméra est ouverte : le bouton Retour du téléphone ferme la caméra,
+  // au lieu de quitter le contrôle et de perdre les photos.
+  const camOpen = cam !== null
+  useEffect(() => {
+    if (!camOpen) return
+    const onBack = () => setCam(null)
+    addEventListener('popstate', onBack)
+    return () => removeEventListener('popstate', onBack)
+  }, [camOpen])
+  function openCam(key, all = false) {
+    history.pushState({ camera: true }, '')
+    setErr('')
+    setGuided(all)
+    setCam(key)
+  }
+  const closeCam = () => (setCam(null), history.back())
+  // Photo gardée ou vue passée : la vue suivante, ou la fin.
+  function goOn() {
+    const next = guided ? nextZone(shots, cam) : null
+    if (next) setCam(next)
+    else closeCam()
+  }
+
   // Dégâts relevés au dernier contrôle où cette zone a été analysée (null = pas de référence).
   const previousFor = (key) => {
     const i = prev.find((x) => x.photos?.[key])
@@ -78,7 +103,7 @@ export default function NewInspection({ vehicleId, user }) {
   }, [ai.state])
 
   async function onShot(zone, file) {
-    setCam(null)
+    goOn()
     setShots((s) => ({ ...s, [zone.key]: { busy: true } }))
     try {
       const { blob, bitmap } = await shrink(file)
@@ -86,7 +111,7 @@ export default function NewInspection({ vehicleId, user }) {
       setShots((s) => ({ ...s, [zone.key]: { blob, url: URL.createObjectURL(blob), detections } }))
     } catch {
       setShots(({ [zone.key]: _, ...s }) => s)
-      setErr('Cette photo n’a pas pu être lue. Réessayez.')
+      setErr(`La photo « ${zone.label} » n’a pas pu être lue. Reprenez-la.`)
     }
   }
 
@@ -137,11 +162,16 @@ export default function NewInspection({ vehicleId, user }) {
       <div>
         <h1 className="text-4xl font-bold leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Nouveau contrôle</h1>
         <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-          Touchez une zone pour la photographier. {prev.length ? 'La photo précédente apparaît en transparence : alignez-vous dessus.' : 'Ce premier contrôle servira de référence.'}
+          L’appli vous guide d’une vue à l’autre. Pour une seule photo, touchez sa case. {prev.length ? 'La photo précédente apparaît en transparence : alignez-vous dessus.' : 'Ce premier contrôle servira de référence.'}
         </p>
       </div>
       <DetectionBanner ai={ai} onStart={activate} />
 
+      {nextZone(shots) && (
+        <button className="btn btn-main min-h-14 text-lg" onClick={() => openCam(nextZone(shots), true)}>
+          {Object.keys(shots).length ? 'Continuer les photos' : 'Commencer les photos'}
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {ZONES.map((zone) => {
           const s = shots[zone.key]
@@ -149,9 +179,9 @@ export default function NewInspection({ vehicleId, user }) {
           return (
             <div key={zone.key} className="grid gap-1">
               {s?.url ? (
-                <PhotoBoxes src={s.url} detections={s.detections} alt={zone.label} onOpen={() => setCam(zone.key)} />
+                <PhotoBoxes src={s.url} detections={s.detections} alt={zone.label} onOpen={() => openCam(zone.key)} />
               ) : (
-                <button onClick={() => setCam(zone.key)} disabled={s?.busy} className="grid aspect-[4/3] place-items-center rounded-xl border-2 border-dashed border-neutral-400 text-4xl text-neutral-400">
+                <button onClick={() => openCam(zone.key)} disabled={s?.busy} aria-label={`Photographier : ${zone.label}`} className="grid aspect-[4/3] place-items-center rounded-xl border-2 border-dashed border-neutral-400 text-4xl text-neutral-400">
                   {s?.busy ? '…' : '+'}
                 </button>
               )}
@@ -194,7 +224,10 @@ export default function NewInspection({ vehicleId, user }) {
         <UncheckedPhotos ai={ai} zones={unchecked.map((u) => u.label)} analysing={analysing} onStart={activate}
           busy={saving} error={err} onEdit={() => setAsking(false)} onConfirm={save} />
       )}
-      {z && <Camera title={z.label} tip={z.tip} ghost={ghosts[z.key]} onClose={() => setCam(null)} onShot={(f) => onShot(z, f)} />}
+      {z && (
+        <Camera title={guided ? `${ZONES.indexOf(z) + 1}/${ZONES.length} · ${z.label}` : z.label} tip={z.tip} ghost={ghosts[z.key]} outline={OUTLINES[z.key]}
+          review closeLabel={guided ? 'Terminer' : 'Annuler'} onSkip={guided ? goOn : undefined} onClose={closeCam} onShot={(f) => onShot(z, f)} />
+      )}
     </div>
   )
 }

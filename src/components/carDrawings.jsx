@@ -82,6 +82,16 @@ export const DRAWINGS = {
     </>
   ),
 }
+// Contours seuls, aux mêmes places que les dessins : sur la caméra, ils montrent où mettre la voiture.
+const BODY_OUTLINE = 'M27 92V64q0-9 11-13h5l10-24q2-5 8-5h38q6 0 8 5l10 24h5q11 4 11 13v28q0 4-5 4v7h-16v-7H48v7H32v-7q-5 0-5-4Z'
+const SIDE_OUTLINE = 'M22 86H8V68q0-7 9-9l25-5 18-18q3-3 8-3h34q6 0 10 4l15 17 16 3q9 2 9 11v18H136a13 13 0 0 1-26 0H48a13 13 0 0 1-26 0Z'
+/** Contour des vues extérieures, dans un cadre de 160 × 120. L'intérieur et le compteur n'en ont pas : ils changent trop d'une voiture à l'autre. */
+export const OUTLINES = {
+  avant: <path d={BODY_OUTLINE} />,
+  arriere: <path d={BODY_OUTLINE} />,
+  droit: <path d={SIDE_OUTLINE} transform="matrix(-1 0 0 1 160 0)" />,
+  gauche: <path d={SIDE_OUTLINE} />,
+}
 /** La bosse de l'exemple, sur le pare-chocs avant. */
 export const DENT = (
   <>
