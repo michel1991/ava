@@ -49,7 +49,13 @@ export function supabaseStore(sb = supabase) {
     async latestByVehicle() {
       const RECENT = 500
       const newest = (options) => inspections.list({ fields: ['id', 'vehicleId', 'createdAt', 'newCount'], newestBy: 'createdAt', ...options })
-      const rows = await newest({ limit: RECENT })
+      // `detections` est lourd : demander seulement quels contrôles n'en ont aucune.
+      const [rows, blank] = await Promise.all([
+        newest({ limit: RECENT }),
+        inspections.list({ fields: ['id'], where: { detections: '{}' }, newestBy: 'createdAt', limit: RECENT }),
+      ])
+      const unchecked = new Set(blank.map((r) => r.id))
+      for (const r of rows) if (unchecked.has(r.id)) r.detections = {}
       const out = /** @type {Record<string, typeof rows[number]>} */ ({})
       for (const r of rows) out[r.vehicleId] ??= r
       if (rows.length < RECENT) return out

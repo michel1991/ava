@@ -11,6 +11,8 @@ export function StatusBadge({ inspection: i }) {
         {i.newCount} nouveau{i.newCount > 1 ? 'x' : ''} dégât{i.newCount > 1 ? 's' : ''}
       </span>
     )
+  // `detections` absent : la liste n'a pas l'information (contrôle ancien).
+  if (i.detections && !analysed(i)) return <span className="badge justify-self-start border-2 border-taxi">Non vérifié par l’IA</span>
   return <span className="badge justify-self-start bg-neutral-300 dark:bg-neutral-700">Aucun nouveau dégât signalé</span>
 }
 
