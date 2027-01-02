@@ -34,6 +34,7 @@ const MESSAGES = {
   LAST_ADMIN: 'Impossible : il ne resterait personne pour gérer les droits.',
   ROLE_IN_USE: 'Ce rôle est encore attribué à des comptes.',
   INCIDENT_IS_CLOSED: 'Cet incident est déjà résolu.',
+  PUSH_UNSUPPORTED: 'Ce navigateur n’est pas pris en charge pour les notifications. Essayez avec Chrome, Edge, Firefox ou Safari.',
   DEMO_ONLY: 'Indisponible en mode démo : il n’y a pas de vrais comptes.',
 }
 

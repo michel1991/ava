@@ -27,6 +27,9 @@ incident à traiter. Le menu affiche leur nombre, mis à jour à l'ouverture, au
 5 minutes à l'écran (réglage `TASKS_REFRESH_MINUTES` de `config.js`, `0` pour couper). Le contenu suit les droits du compte :
 la règle est dans `src/modules/tasks/domain/tasks.js`.
 
+**Notifications sur téléphone.** Facultatives : elles préviennent les mêmes personnes, même application fermée.
+Mise en place : [deploy/NOTIFICATIONS.md](deploy/NOTIFICATIONS.md).
+
 **Journal.** **Admin > Journal** montre qui a supprimé une fiche, et qui a changé un rôle, un droit ou un compte. La base l'écrit
 elle-même et personne ne peut le modifier depuis l'application. Chaque ligne est gardée un an. Pour suivre une autre table, une
 instruction SQL suffit : voir [supabase/updates/LISEZMOI.md](supabase/updates/LISEZMOI.md).
@@ -124,6 +127,7 @@ src/modules/
     ui/                     écrans
   access/                   rôles, droits, comptes
   tasks/                    page « À faire » : qui doit agir sur quoi
+  notifications/            notifications sur téléphone : textes, relances, envoi
   drivers/  incidents/  monitoring/   chauffeurs, incidents, journal des erreurs
   activity/                 journal : suppressions, changements des droits
   backend/                  choix de l'adaptateur : Supabase, ou mode démo dans le navigateur

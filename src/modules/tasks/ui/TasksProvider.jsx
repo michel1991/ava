@@ -44,7 +44,7 @@ export function TasksProvider({ children }) {
     }
   }, [me])
 
-  // Every few minutes while the app is on screen, and as soon as it comes back. After a failure, this is also the retry.
+  // At once when a notification arrives (sw.js), every few minutes for those without, and as soon as the app comes back. After a failure, this is also the retry.
   useEffect(() => {
     setDismissed(me ? readDismissed(me.id) : [])
     const refresh = () => void (document.visibilityState === 'visible' && reload())
@@ -52,10 +52,12 @@ export function TasksProvider({ children }) {
     const timer = TASKS_REFRESH_MINUTES ? setInterval(refresh, TASKS_REFRESH_MINUTES * 60_000) : undefined
     document.addEventListener('visibilitychange', refresh)
     addEventListener('online', refresh)
+    navigator.serviceWorker?.addEventListener('message', refresh)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
       removeEventListener('online', refresh)
+      navigator.serviceWorker?.removeEventListener('message', refresh)
     }
   }, [me, reload])
 

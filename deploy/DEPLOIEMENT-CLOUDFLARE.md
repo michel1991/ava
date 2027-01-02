@@ -60,7 +60,7 @@ npx supabase functions deploy api --use-api --project-ref <reference-du-projet>
 La référence est dans l'adresse du projet : `https://<reference>.supabase.co`. Aucun secret à saisir, Supabase les fournit.
 
 Sans terminal : **Edge Functions > Deploy a new function > Via Editor**, nommez-la `api`, collez le contenu de
-`dist-functions/dashboard/index.js` (environ 520 lignes, seulement le code de l'application), déployez, puis désactivez la vérification JWT dans les réglages de la fonction
+`dist-functions/dashboard/index.js` (environ 1 200 lignes, seulement le code de l'application), déployez, puis désactivez la vérification JWT dans les réglages de la fonction
 (la fonction vérifie elle-même le compte).
 
 Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répondre `"ok":true,"version":"2.6.0"`. <!-- x-release-please-version -->
@@ -87,6 +87,8 @@ Contrôle : `https://<reference>.supabase.co/functions/v1/api/health` doit répo
    ```bash
    npx wrangler deploy --name <worker> --assets dist --compatibility-date 2026-12-01 --keep-vars --autoconfig=false
    ```
+
+Pour les notifications sur téléphone, facultatives : [NOTIFICATIONS.md](NOTIFICATIONS.md).
 
 ## 4. Revenir en arrière
 
