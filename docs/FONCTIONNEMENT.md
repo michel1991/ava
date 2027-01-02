@@ -47,6 +47,8 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
 5. La personne vérifie, puis enregistre. La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
 
+Mode d'emploi pour les chauffeurs et les superviseurs, avec des images : [Repérer les dégâts automatiquement](utilisation/detection-des-degats.md).
+
 Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans modèle d'IA, tout marche, et la comparaison se fait à l'œil.
 **Supprimer un véhicule supprime aussi ses contrôles et leurs photos.**
 
