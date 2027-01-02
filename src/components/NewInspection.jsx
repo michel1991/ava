@@ -226,7 +226,7 @@ export default function NewInspection({ vehicleId, user }) {
       )}
       {z && (
         <Camera title={guided ? `${ZONES.indexOf(z) + 1}/${ZONES.length} · ${z.label}` : z.label} tip={z.tip} ghost={ghosts[z.key]} outline={OUTLINES[z.key]}
-          review closeLabel={guided ? 'Terminer' : 'Annuler'} onSkip={guided ? goOn : undefined} onClose={closeCam} onShot={(f) => onShot(z, f)} />
+          review nightOk={z.nightOk} closeLabel={guided ? 'Terminer' : 'Annuler'} onSkip={guided ? goOn : undefined} onClose={closeCam} onShot={(f) => onShot(z, f)} />
       )}
     </div>
   )

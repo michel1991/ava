@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { photoProblem } from '../lib/quality.js'
 
 const UNAVAILABLE = 'Caméra indisponible. Utilisez « Choisir une photo ».'
+const PROBLEMS = {
+  blurry: ['Photo floue', 'Tenez le téléphone à deux mains, sans bouger.'],
+  dark: ['Photo trop sombre', 'Allumez une lumière ou déplacez la voiture si possible.'],
+}
+const MAIN = 'border-taxi bg-taxi text-neutral-900'
 const LAYER = 'pointer-events-none absolute inset-0 h-full w-full'
 
 /**
@@ -12,16 +18,16 @@ const LAYER = 'pointer-events-none absolute inset-0 h-full w-full'
  * La caméra reste ouverte tant que le composant est affiché : changer de `title` et de `ghost` suffit pour passer à la vue suivante.
  * @param {{
  *   title: string, tip?: string, ghost?: string, outline?: any, onShot: (photo: Blob) => void, onClose: () => void,
- *   review?: boolean, closeLabel?: string, onSkip?: () => void,
- * }} props `review` : montrer la photo avec « Garder » et « Reprendre » avant de la donner à `onShot`
+ *   review?: boolean, nightOk?: boolean, closeLabel?: string, onSkip?: () => void,
+ * }} props `review` : montrer la photo avec « Garder » et « Reprendre » avant de la donner à `onShot`, et avertir si elle est floue ou trop sombre
  */
-export default function Camera({ ghost, outline, title, tip, onShot, onClose, review = false, closeLabel = 'Annuler', onSkip }) {
+export default function Camera({ ghost, outline, title, tip, onShot, onClose, review = false, nightOk = false, closeLabel = 'Annuler', onSkip }) {
   const video = useRef(/** @type {HTMLVideoElement} */ (null))
   const [err, setErr] = useState('')
   const [opacity, setOpacity] = useState(0.35)
   const [frame, setFrame] = useState(/** @type {{ w: number, h: number }} */ (null)) // taille de l'image de la caméra ; change quand le téléphone tourne
   const [old, setOld] = useState(/** @type {{ src: string, wide?: boolean }} */ (null)) // photo précédente, une fois chargée ; `wide` absent : illisible
-  const [photo, setPhoto] = useState(/** @type {{ blob: Blob, url: string, broken?: boolean }} */ (null)) // à garder ou à reprendre
+  const [photo, setPhoto] = useState(/** @type {{ blob: Blob, url: string, broken?: boolean, problem?: string }} */ (null)) // à garder ou à reprendre
 
   useEffect(() => {
     let stream
@@ -56,6 +62,8 @@ export default function Camera({ ghost, outline, title, tip, onShot, onClose, re
     if (!review) return onShot(blob)
     shownAt.current = performance.now()
     setPhoto({ blob, url: URL.createObjectURL(blob) })
+    // Un échec ici n'est pas grave : la photo reste, sans avertissement.
+    photoProblem(blob, nightOk).then((problem) => problem && setPhoto((p) => (p?.blob === blob ? { ...p, problem } : p)), () => {})
   }
   function shoot() {
     const v = video.current
@@ -114,14 +122,20 @@ export default function Camera({ ghost, outline, title, tip, onShot, onClose, re
           <div className="absolute inset-0 bg-black">
             <img src={photo.url} alt={`Photo prise : ${title}`} onError={() => setPhoto({ ...photo, broken: true })} className="h-full w-full object-contain" />
             {photo.broken && <p role="alert" className="absolute inset-x-4 top-4 rounded-lg bg-alert p-3 font-semibold">Cette photo ne peut pas être lue. Reprenez-la.</p>}
+            {photo.problem && (
+              <p role="alert" className="absolute inset-x-3 top-3 mx-auto max-w-sm rounded-xl bg-taxi px-3 py-2 text-center text-neutral-900">
+                <b className="block text-lg">{PROBLEMS[photo.problem][0]}</b>
+                {PROBLEMS[photo.problem][1]}
+              </p>
+            )}
           </div>
         )}
       </div>
       {photo ? (
         // Plus haut que la barre du bas : un double appui sur le dernier « Garder » ne doit pas changer de page et perdre les photos.
         <div className="grid grid-cols-2 gap-3 p-4 pb-20 landscape:pb-4 landscape:w-44 landscape:shrink-0 landscape:grid-cols-1 landscape:content-center">
-          <button className="btn min-h-14 text-lg" onClick={() => setPhoto(null)}>Reprendre</button>
-          <button className="btn min-h-14 border-taxi bg-taxi text-lg text-neutral-900" disabled={photo.broken} onClick={keep}>Garder</button>
+          <button className={`btn min-h-14 text-lg ${photo.problem ? MAIN : ''}`} onClick={() => setPhoto(null)}>Reprendre</button>
+          <button className={`btn min-h-14 px-2 text-lg leading-tight ${photo.problem ? '' : MAIN}`} disabled={photo.broken} onClick={keep}>{photo.problem ? 'Garder quand même' : 'Garder'}</button>
         </div>
       ) : (
         <div className="grid gap-3 p-4 landscape:w-44 landscape:shrink-0 landscape:content-center">
