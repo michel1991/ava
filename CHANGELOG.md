@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.0](https://github.com/michel1991/ava/compare/v2.11.0...v2.12.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** ajoute une courte vidéo dans l'aide ([#57](https://github.com/michel1991/ava/issues/57)) ([074c9d2](https://github.com/michel1991/ava/commit/074c9d2e31951071c92d52b743d2594405a02fd0))
+
 ## [2.11.0](https://github.com/michel1991/ava/compare/v2.10.0...v2.11.0) (2027-01-02)
 
 
