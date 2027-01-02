@@ -14,7 +14,7 @@ Ailleurs : écrire un commit dans [CONTRIBUTING.md](../CONTRIBUTING.md), premiè
 
 ```mermaid
 flowchart TD
-  A["Pull request"] -->|Tests et Messages de commit| B["Fusion sur main"]
+  A["Pull request"] -->|Tests, Base de données et Messages de commit| B["Fusion sur main"]
   B -->|Version| C{"fix, perf, feat ou rupture ?"}
   C -->|non| D["Rien à publier : le code attend la version suivante"]
   C -->|oui| E["La pull request de version s'ouvre ou se met à jour"]
@@ -57,6 +57,7 @@ Le message apparaît dans `CHANGELOG.md` : décrivez ce qui est publié.
 | Fichier | Nom dans Actions | Quand | Ce qu'il fait |
 |---|---|---|---|
 | `ci.yml` | **Tests** | Chaque pull request, chaque envoi sur `main` | Installe, lance `npm test`, puis `npm run build`. Aucun secret, aucune mise en ligne |
+| `database.yml` | **Base de données** | Chaque pull request. Le test complet ne tourne que si la base ou le serveur changent | Démarre un Supabase temporaire et vide, y installe la base et la fonction serveur, puis lance `npm run test:stack`. Aucun secret, jamais la production |
 | `commits.yml` | **Messages de commit** | Chaque pull request, et quand son titre change | Vérifie le titre et les commits avec `scripts/check-commits.mjs` |
 | `release.yml` | **Version** | Chaque envoi sur `main` | Tient à jour la pull request de version. Après sa fusion, crée l'étiquette et la release, puis appelle `deploy.yml` |
 | `deploy.yml` | **Mise en production** | Appelé par `release.yml`, ou à la main avec **Run workflow** | Met en ligne une version qui **existe déjà** |
@@ -223,4 +224,5 @@ Autres retours possibles : [guide Cloudflare](DEPLOIEMENT-CLOUDFLARE.md#4-reveni
   utiliser un nouveau fichier si vous voulez encore pouvoir publier les anciennes versions.
 - `release.yml` appelle `deploy.yml` par son chemin : si vous renommez l'un, corrigez l'autre.
 - L'action Release Please, Supabase CLI et Wrangler ont une version fixe, écrite dans les fichiers. Changez-les une par une.
+  Supabase CLI est écrite deux fois, avec le même numéro : dans `deploy.yml` et dans `tests/integration/local.sh`.
 - Un nouveau secret s'ajoute dans l'environnement `production`, dans l'étape « Vérifier les réglages » et dans le tableau du guide Cloudflare.

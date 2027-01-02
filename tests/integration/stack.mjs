@@ -1,10 +1,12 @@
 // Checks a real installation end to end: accounts, permissions, row level security, triggers, files.
 //   SUPABASE_URL=http://<node>:30081 ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run test:stack
+// With SERVICE_ROLE_KEY as well, it also checks the rules that hold even for the server function.
+// On an empty Supabase started for the occasion, as on each pull request: npm run test:database
 // It creates accounts and records that cannot all be deleted: use a test installation, never production.
 import { createClient } from '@supabase/supabase-js'
 import { supabaseBackend } from '../../src/modules/backend/supabaseBackend.js'
 
-const { SUPABASE_URL: url, ANON_KEY: key, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
+const { SUPABASE_URL: url, ANON_KEY: key, SERVICE_ROLE_KEY: serverKey, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env
 const tag = Date.now().toString(36)
 let failures = 0
 const check = (name, ok, detail = '') => {
@@ -106,9 +108,30 @@ await refuses('the screen was out of date', admin.remittances.cancel({ id, reaso
 await admin.access.grant('TREASURER', ['remittance.cancel'])
 await refuses('the treasurer cannot cancel what they received', tre.remittances.cancel({ id, reason: 'x', status: 'RECEIVED' }), 'HANDLER_CANNOT_CANCEL')
 await admin.access.revoke('TREASURER', 'remittance.cancel')
+await admin.access.grant('SUPERVISOR', ['remittance.cancel'])
+await refuses('nor the supervisor who sent it', sup.remittances.cancel({ id, reason: 'x', status: 'RECEIVED' }), 'HANDLER_CANNOT_CANCEL')
+await admin.access.revoke('SUPERVISOR', 'remittance.cancel')
+if (serverKey) {
+  // The triggers behind the use cases: a bug in the server function must not get past them either.
+  const server = createClient(url, serverKey, { auth: { persistSession: false } })
+  const blocked = async (name, query, expected) => {
+    const { error } = await query
+    check(name, error?.message === expected, error ?? 'accepted')
+  }
+  const cancelled = { status: 'CANCELLED', cancelled_by: admin.id, cancelled_by_name: 'x', cancel_reason: 'x', cancelled_at: new Date().toISOString() }
+  const row = () => server.from('remittances')
+  await blocked('server: what was signed never changes', row().update({ ...cancelled, declared_amount: 1 }).eq('id', id), 'REMITTANCE_IS_IMMUTABLE')
+  await blocked('server: nor what was counted', row().update({ ...cancelled, received_amount: 1 }).eq('id', id), 'REMITTANCE_IS_IMMUTABLE')
+  await blocked('server: a received remittance does not go back', row().update({ status: 'SENT' }).eq('id', id), 'INVALID_TRANSITION')
+  await blocked('server: nobody cancels what they received', row().update({ ...cancelled, cancelled_by: tre.id }).eq('id', id), 'HANDLER_CANNOT_CANCEL')
+  await blocked('server: a remittance is never deleted', row().delete().eq('id', id), 'REMITTANCE_IS_IMMUTABLE')
+  await blocked('server: its trace is never rewritten', server.from('remittance_events').update({ actor_name: 'x' }).eq('remittance_id', id), 'EVENT_IS_IMMUTABLE')
+  await blocked('server: nor deleted', server.from('remittance_events').delete().eq('remittance_id', id), 'EVENT_IS_IMMUTABLE')
+}
 const undone = await admin.remittances.cancel({ id, reason: 'Mauvaise recette', status: 'RECEIVED' })
 check('a received remittance is cancelled, and keeps what was counted', undone.status === 'CANCELLED' && undone.receivedAmount === 24000 && undone.treasurerId === tre.id, undone)
 check('with its trace', (await admin.remittances.events(id)).at(-1).fromStatus === 'RECEIVED')
+await refuses('it is cancelled once', admin.remittances.cancel({ id, reason: 'x', status: 'CANCELLED' }), 'ALREADY_PROCESSED')
 check('the treasurer is told', (await tre.tasks.list(await tre.me())).some((t) => t.type === 'REMITTANCE_CANCELLED' && t.record.id === id))
 const id2 = crypto.randomUUID()
 await sup.remittances.send({ ...command, id: id2 })
@@ -171,6 +194,11 @@ check('the history, with a note sent twice recorded once', history.map((e) => e.
 check('the driver gets the photo of the note', Object.keys(await dri.incidents.photoUrls([history[2].photo])).length === 1)
 check('nobody writes in the name of the database', await direct(tre, (s) => s.from('incident_events').insert({ incident_id: incidentId, kind: 'TAKEN' })))
 check('nor edits a note', await direct(tre, (s) => s.from('incident_events').update({ body: 'x' }).eq('id', note.id)))
+await admin.access.updateProfile(sup2.id, { isActive: true, roleKey: 'SUPERVISOR' })
+check('another supervisor sees neither the incident nor its history', (await sup2.incidents.get(incidentId)) === null && (await sup2.incidents.events(incidentId)).length === 0)
+check('nor the photo of the note', Object.keys(await sup2.incidents.photoUrls([history[2].photo]).catch(() => ({}))).length === 0)
+await refuses('and cannot add a note', sup2.incidents.addNote({ id: crypto.randomUUID(), incidentId, body: 'x', amount: 1000 }), 'FORBIDDEN')
+await refuses('an amount is positive', tre.incidents.addNote({ id: crypto.randomUUID(), incidentId, body: 'x', amount: -1 }), 'INTERNAL')
 await sup.incidents.resolve(incidentId, 'Pneu remplacé')
 check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.startsWith('sup'))
 await refuses('nobody rewrites the explanation afterwards', admin.incidents.resolve(incidentId, 'Autre texte'), 'INCIDENT_IS_CLOSED')
@@ -184,6 +212,15 @@ check('nobody writes who settled it', await direct(tre, (s) => s.from('incident_
 await tre.incidents.settle(expense.id, 'Espèces')
 check('the driver sees who settled it', (await dri.incidents.events(incidentId)).find((e) => e.id === expense.id).settledByName.startsWith('tre'))
 await refuses('an expense is settled once', admin.incidents.settle(expense.id, ''), 'ALREADY_SETTLED')
+await refuses('a note without a refund has nothing to settle', admin.incidents.settle(note.id, ''), 'NOTHING_TO_SETTLE')
+const ownExpense = { id: crypto.randomUUID(), incidentId, body: 'Taxi', amount: 1500, toRefund: true }
+await tre.incidents.addNote(ownExpense)
+await refuses('the treasurer does not settle their own expense', tre.incidents.settle(ownExpense.id, ''), 'OWN_EXPENSE')
+await admin.incidents.settle(ownExpense.id, '')
+const shared = { id: crypto.randomUUID(), incidentId, body: 'Huile', amount: 4000, toRefund: true }
+await dri.incidents.addNote(shared)
+const settled = await Promise.all([code(tre.incidents.settle(shared.id, 'un')), code(admin.incidents.settle(shared.id, 'deux'))])
+check('two people settle at the same time: only one does', settled.sort().join() === 'ALREADY_SETTLED,NO_ERROR', settled)
 await refuses('nor takes it', tre.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
 const own = { ...incident, id: crypto.randomUUID() }
 await dri.incidents.report(own, [])

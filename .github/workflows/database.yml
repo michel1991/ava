@@ -1,0 +1,42 @@
+# Installe la base et la fonction serveur sur un Supabase temporaire et vide, puis lance tests/integration/stack.mjs.
+# Aucun secret, aucun accès à la production : tout est créé sur la machine de GitHub, puis disparaît avec elle.
+name: Base de données
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KEEP: 1 # inutile de faire le ménage : la machine est supprimée
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2, persist-credentials: false }
+      # Le filtre est ici et non dans « on: pull_request: paths: ». Un workflow écarté par ses chemins resterait « en attente »
+      # et bloquerait la pull request le jour où ce contrôle devient obligatoire. Ici, il passe au vert en quelques secondes.
+      - name: La base ou le serveur sont-ils concernés ?
+        id: changes
+        run: |
+          concerned='^(supabase/|src/modules/|src/lib/uuid\.js|tests/integration/|package(-lock)?\.json$|\.github/workflows/database\.yml$)'
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "Lancé à la main : test complet."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          if found=$(grep -E "$concerned" <<< "$files" | grep -vE '/ui/|\.md$'); then
+            printf 'Test complet, à cause de :\n%s\n' "$found"; echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Ni la base ni le serveur ne changent : rien à tester."; echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.changes.outputs.run == 'true'
+        with: { node-version: 22, cache: npm }
+      - if: steps.changes.outputs.run == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.changes.outputs.run == 'true'
+        run: npm run test:database
