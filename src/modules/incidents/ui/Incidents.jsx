@@ -8,6 +8,7 @@ import { useCan, useSession } from '../../access/ui/session.jsx'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { Async, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
+import CheckDialog, { CheckLine } from '../../shared/ui/CheckDialog.jsx'
 import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { INCIDENT_KINDS } from '../../shared/ui/messages.js'
 
@@ -192,9 +193,9 @@ function NoteForm({ incident, onDone }) {
   const [toRefund, setToRefund] = useState(false)
   const [amount, setAmount] = useState('')
   const [photo, setPhoto] = useState(null)
-  const { busy, error, run } = useAction()
-  const submit = (e) => {
-    e.preventDefault()
+  const [checking, setChecking] = useState(false)
+  const { busy, error, run, setError } = useAction()
+  const save = () =>
     run(async () => {
       const body = text.trim()
       // The note first: if the network cuts in between, sending again finds it and goes on.
@@ -209,8 +210,14 @@ function NoteForm({ incident, onDone }) {
       setToRefund(false)
       setAmount('')
       setPhoto(null)
+      setChecking(false)
       await onDone()
     })
+  const submit = (e) => {
+    e.preventDefault()
+    if (!withAmount) return save()
+    setError('')
+    setChecking(true) // a note cannot be changed afterwards: money is always checked first
   }
   return (
     <form className="grid gap-3" onSubmit={submit}>
@@ -229,11 +236,21 @@ function NoteForm({ incident, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <PhotoField label="Photo (facultatif)" tip="Montrez le reçu ou la réparation." value={photo} onChange={setPhoto} />
       </div>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{!checking && error}</ErrorText>
       <div className="flex flex-wrap gap-3">
         <button className={`btn ${resolving ? 'btn-main' : ''}`} disabled={busy || !text.trim() || (withAmount && !Number(amount))}>{resolving ? 'Confirmer : résolu' : 'Ajouter la note'}</button>
         {incident.status === 'OPEN' && <button type="button" className="btn" disabled={busy} onClick={() => setResolving(!resolving)}>{resolving ? 'Annuler' : 'Marquer comme résolu'}</button>}
       </div>
+      {checking && (
+        <CheckDialog title={resolving ? 'Vérifiez avant de résoudre' : 'Vérifiez avant d’enregistrer'} yes="Oui, enregistrer" busy={busy} error={error} onEdit={() => setChecking(false)} onConfirm={save}>
+          <dl className="grid gap-2">
+            <CheckLine label="Montant">{fcfa(amount)}</CheckLine>
+            <CheckLine label="À me rembourser">{toRefund ? 'Oui' : 'Non'}</CheckLine>
+            <CheckLine label="Photo">{photo ? 'Jointe' : 'Aucune'}</CheckLine>
+          </dl>
+          <p className="max-h-40 overflow-y-auto whitespace-pre-line break-words">{text.trim()}</p>
+        </CheckDialog>
+      )}
     </form>
   )
 }

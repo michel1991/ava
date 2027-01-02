@@ -136,6 +136,7 @@ Code : `src/modules/drivers/`
 - Envoyer l'argent ne résout pas l'incident : il est résolu quand la réparation est faite.
 - Une note ne se modifie pas et ne s'efface pas. Une erreur se corrige par une nouvelle note.
 - La fiche affiche le total noté et la part à rembourser. Ce n'est pas le coût exact : l'argent envoyé, puis la dépense payée avec, comptent deux fois si les deux sont notés.
+- Avec un montant, un résumé est à vérifier avant d'enregistrer. Sans montant, la note part tout de suite.
 - L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette, et les
   remboursements ne sont pas suivis.
 
