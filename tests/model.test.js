@@ -8,7 +8,7 @@ vi.mock('onnxruntime-web/wasm', () => ({ env: { wasm: {} }, InferenceSession: { 
 
 const meta = JSON.parse(readFileSync('public/models/damage.json', 'utf8'))
 const MODEL = `/models/damage.onnx?v=${meta.version}`
-let asked, kept, broken
+let asked, kept, broken, options
 
 const sized = (size) => new Response(new Uint8Array(size))
 beforeEach(() => {
@@ -18,8 +18,9 @@ beforeEach(() => {
   broken = ''
   create.mockReset().mockResolvedValue({})
   vi.stubGlobal('location', { href: 'https://site.test/' })
-  vi.stubGlobal('fetch', async (url) => {
+  vi.stubGlobal('fetch', async (url, init) => {
     asked.push(url)
+    if (url.endsWith('.json')) options = init
     if (broken && url.includes(broken)) throw new TypeError('Failed to fetch')
     return url.endsWith('.json') ? Response.json(meta) : sized(url.includes('.onnx') ? meta.bytes : __ORT_WASM_BYTES__)
   })
@@ -63,6 +64,20 @@ it('downloads once per phone, and drops the previous model', async () => {
   expect(await modelStatus()).toEqual({ state: 'ready' })
   await loadModel()
   expect(heavy()).toHaveLength(2)
+})
+
+it('a new model is seen at once, asked for, and the previous one goes only when the new one works', async () => {
+  const old = 'https://site.test/models/damage.onnx?v=old'
+  kept.set(old, sized(1))
+  const { loadModel, modelStatus } = await open()
+  expect((await modelStatus()).state).toBe('missing')
+  expect(options).toEqual({ cache: 'no-cache' })
+  broken = '.onnx'
+  await expect(loadModel()).rejects.toThrow()
+  expect([...kept.keys()]).toContain(old)
+  broken = ''
+  await loadModel()
+  expect([...kept.keys()]).not.toContain(old)
 })
 
 it('after a network cut, downloads only what is missing', async () => {
