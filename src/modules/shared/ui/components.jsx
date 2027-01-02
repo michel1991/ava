@@ -112,7 +112,7 @@ export function SignaturePad({ onChange }) {
   const paint = () => {
     const c = canvas.current
     if (!c) return
-    const ratio = Math.max(1, devicePixelRatio || 1)
+    const ratio = Math.min(2, Math.max(1, devicePixelRatio || 1)) // above 2, the file grows and the eye sees no gain
     const { width, height } = c.getBoundingClientRect()
     c.width = Math.round(width * ratio)
     c.height = Math.round(height * ratio)
