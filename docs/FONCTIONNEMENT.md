@@ -220,8 +220,10 @@ Code : `src/modules/backend/index.js` et `demoBackend.js`, `src/lib/store.js`
   configuration, elle passerait en mode démo, et une saisie serait perdue.
 - Seule la page d'accueil est gardée par l'application. Les autres fichiers le sont par le cache normal du navigateur, et l'IA dans un cache à part.
 - Les données ne sont jamais gardées : sans réseau, on ne peut ni les lire ni les enregistrer.
+- **Si le réseau se bloque sans couper**, l'application abandonne après 30 secondes pour un écran, 3 minutes pour un envoi de photos, et affiche son message de réseau.
+  La saisie reste à l'écran : il suffit de renvoyer.
 
-Code : `public/sw.js`, `index.html`, `src/main.jsx`
+Code : `public/sw.js`, `index.html`, `src/main.jsx`, `src/lib/patientFetch.js`
 
 ## Mise en ligne et retour arrière
 

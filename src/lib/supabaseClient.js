@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { patientFetch } from './patientFetch.js'
 
 // Configuration: first public/config.js (read at start-up, replaceable without rebuilding,
 // for instance by a Kubernetes ConfigMap), then the .env file.
@@ -15,4 +16,4 @@ const minutes = Number(CFG.TASKS_REFRESH_MINUTES ?? 5)
 export const TASKS_REFRESH_MINUTES = minutes === 0 || (minutes >= 1 && minutes <= 1440) ? minutes : 5
 export const ENVIRONMENT = CFG.ENVIRONMENT || (DEMO ? 'demo' : 'production')
 // One client for the whole app: two would fight over the same session.
-export const supabase = DEMO ? null : createClient(URL_, KEY)
+export const supabase = DEMO ? null : createClient(URL_, KEY, { global: { fetch: patientFetch } })
