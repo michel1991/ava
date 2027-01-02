@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/michel1991/ava/compare/v2.13.1...v2.14.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** avertit quand une photo est floue ou trop sombre ([#66](https://github.com/michel1991/ava/issues/66)) ([072544d](https://github.com/michel1991/ava/commit/072544d2ac3f1f37a4d7fc24d97af627b7920fdb))
+
 ## [2.13.1](https://github.com/michel1991/ava/compare/v2.13.0...v2.13.1) (2027-01-02)
 
 
