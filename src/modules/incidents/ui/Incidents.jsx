@@ -66,13 +66,13 @@ function OneIncident({ id }) {
           if (!data) return <Empty>Incident introuvable, ou réservé à d’autres personnes.</Empty>
           const { incident, urls, events } = data
           const open = incident.status === 'OPEN'
-          const notice = open && noticeOf(incident, events.at(-1), me.id)
+          const notice = noticeOf(incident, events.at(-1), me.id)
           return (
             <>
               {notice && <NotifyBanner key={events.length} subject={notice.subject} text={notice.text} path={`#/incidents/${id}`} saved={notice.saved} />}
               <IncidentCard incident={incident} urls={urls} />
               {events.length > 0 && <History events={events} urls={urls} />}
-              {open && can('incident.handle') && <FollowUp incident={incident} onDone={onDone} />}
+              {can('incident.handle') && <FollowUp incident={incident} onDone={onDone} />}
             </>
           )
         }}
@@ -86,6 +86,8 @@ function OneIncident({ id }) {
  * @param {Incident} incident @param {IncidentEvent|undefined} last @param {string} myId
  */
 function noticeOf(incident, last, myId) {
+  // Resolved since then: nothing left to announce.
+  if (incident.status === 'RESOLVED' && !(last && new Date(last.createdAt) > new Date(incident.resolvedAt))) return null
   if ((last ? last.authorId : incident.reporterId) !== myId) return null
   const about = `(${INCIDENT_KINDS[incident.kind]})${incident.plate ? ` sur le véhicule ${incident.plate}` : ''}`
   if (!last) return { subject: 'Incident à traiter', text: `Incident déclaré ${about}.`, saved: 'Votre incident est enregistré.' }
@@ -133,7 +135,7 @@ function History({ events, urls }) {
       <ol className="grid gap-3">
         {events.map((e) => (
           <li key={e.id} className="border-l-4 border-neutral-300 pl-3 dark:border-neutral-700">
-            {e.amount && <b className="block">Argent envoyé : {fcfa(e.amount)}</b>}
+            {e.amount && <b className="block">Montant : {fcfa(e.amount)}{e.toRefund && ' · à rembourser'}</b>}
             <p className="whitespace-pre-line break-words">{e.kind === 'TAKEN' ? 'S’en occupe' : e.body}</p>
             {urls[e.photo] && (
               <button className="my-2 block" onClick={() => setZoom(urls[e.photo])} aria-label="Agrandir la photo de la note">
@@ -153,33 +155,45 @@ function History({ events, urls }) {
 function FollowUp({ incident, onDone }) {
   const me = useSession()
   const { busy, error, run } = useAction()
+  const open = incident.status === 'OPEN' // once resolved, only notes: a refund can come later
   const take = () => run(() => backend.incidents.take(incident).finally(onDone)) // refused: the screen shows who has it
   return (
     <section className="card grid gap-4">
-      <h2 className="text-xl font-bold">Faire avancer</h2>
-      {incident.handlerId !== me.id && (
+      <h2 className="text-xl font-bold">{open ? 'Faire avancer' : 'Ajouter une note'}</h2>
+      {open && incident.handlerId !== me.id && (
         <button className="btn btn-main justify-self-start" disabled={busy} onClick={take}>{incident.handlerId ? 'Prendre le relais' : 'Je m’en occupe'}</button>
       )}
       <ErrorText>{error}</ErrorText>
       <AddNote incident={incident} onDone={onDone} />
-      <Resolve incident={incident} onDone={onDone} />
+      {open && <Resolve incident={incident} onDone={onDone} />}
     </section>
   )
 }
+
+const Check = ({ checked, onChange, children }) => (
+  <label className="flex min-h-11 items-center gap-3">
+    <input type="checkbox" className="h-6 w-6 shrink-0 accent-neutral-900 dark:accent-taxi" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    {children}
+  </label>
+)
 
 /** @param {{ incident: Incident, onDone: () => any }} props */
 function AddNote({ incident, onDone }) {
   const [id, setId] = useState(uuid) // kept until the note is saved: sent again after a network cut, it is not recorded twice
   const [text, setText] = useState('')
+  const [withAmount, setWithAmount] = useState(false)
+  const [toRefund, setToRefund] = useState(false)
   const [amount, setAmount] = useState('')
   const [photo, setPhoto] = useState(null)
   const { busy, error, run } = useAction()
   const submit = (e) => {
     e.preventDefault()
     run(async () => {
-      await backend.incidents.addNote({ id, incidentId: incident.id, body: text.trim() || null, amount: Number(amount) || null }, photo)
+      await backend.incidents.addNote({ id, incidentId: incident.id, body: text.trim(), amount: withAmount ? Number(amount) : null, toRefund: withAmount && toRefund }, photo)
       setId(uuid())
       setText('')
+      setWithAmount(false)
+      setToRefund(false)
       setAmount('')
       setPhoto(null)
       await onDone()
@@ -188,16 +202,22 @@ function AddNote({ incident, onDone }) {
   return (
     <form className="grid gap-3" onSubmit={submit}>
       <label className="label">Note de suivi
-        <textarea className="field py-2" rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Garage appelé, pièce commandée…" />
+        <textarea className="field py-2" rows={2} maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} placeholder="Garage appelé, pièce commandée…" />
       </label>
+      <Check checked={withAmount} onChange={setWithAmount}>Ajouter un montant</Check>
+      {withAmount && (
+        <>
+          <label className="label">Montant (FCFA)
+            <input className="field" inputMode="numeric" autoComplete="off" required value={amount && Number(amount).toLocaleString('fr-FR')} onChange={(e) => setAmount(digits(e.target.value).slice(0, 9))} />
+          </label>
+          <Check checked={toRefund} onChange={setToRefund}>À me rembourser</Check>
+        </>
+      )}
       <div className="grid grid-cols-2 gap-3">
-        <label className="label content-start">Argent envoyé, en FCFA (facultatif)
-          <input className="field" inputMode="numeric" autoComplete="off" value={amount && Number(amount).toLocaleString('fr-FR')} onChange={(e) => setAmount(digits(e.target.value).slice(0, 9))} />
-        </label>
-        <PhotoField label="Photo : reçu, réparation (facultatif)" tip="Montrez le reçu ou la réparation." value={photo} onChange={setPhoto} />
+        <PhotoField label="Photo (facultatif)" tip="Montrez le reçu ou la réparation." value={photo} onChange={setPhoto} />
       </div>
       <ErrorText>{error}</ErrorText>
-      <button className="btn justify-self-start" disabled={busy || !(text.trim() || Number(amount) || photo)}>Ajouter la note</button>
+      <button className="btn justify-self-start" disabled={busy || !text.trim() || (withAmount && !Number(amount))}>Ajouter la note</button>
     </form>
   )
 }

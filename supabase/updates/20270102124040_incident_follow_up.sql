@@ -18,21 +18,23 @@ alter table public.incidents add column if not exists handler_id uuid references
 alter table public.incidents add column if not exists handler_name text;
 alter table public.incidents add column if not exists handled_at timestamptz;
 
--- The history: who took the incident, and notes. A note holds a text, money sent or a photo as proof: at least one of them.
--- Nobody edits or deletes a line: a mistake is corrected by another note.
+-- The history: who took the incident, and notes. A note always has a text; an amount and a photo as proof are optional.
+-- Nobody edits or deletes a line: a mistake is corrected by another note. A resolved incident still takes notes: a refund can come later.
 create table if not exists public.incident_events (
   id          uuid primary key default gen_random_uuid(),
   incident_id uuid not null references public.incidents(id) on delete cascade,
   kind        text not null default 'NOTE',
   body        text,
-  amount      integer,                         -- money sent, in FCFA
+  amount      integer,                         -- in FCFA
+  to_refund   boolean not null default false,  -- the author paid this amount and asks for it back
   photo       text,
   author_id   uuid references public.profiles(user_id),
   author_name text not null default '',
   created_at  timestamptz not null default now(),
   constraint incident_events_kind check (kind in ('NOTE', 'TAKEN')),
-  constraint note_is_written check (kind <> 'NOTE' or length(trim(coalesce(body, ''))) > 0 or amount is not null or photo is not null),
+  constraint note_is_written check (kind <> 'NOTE' or length(trim(coalesce(body, ''))) > 0),
   constraint note_length check (length(body) <= 2000),
+  constraint refund_has_amount check (not to_refund or amount is not null),
   constraint amount_is_positive check (amount > 0),
   constraint photo_of_the_author check (photo like author_id::text || '/' || incident_id::text || '/%')
 );
@@ -73,9 +75,6 @@ end $$;
 create or replace function public.stamp_incident_event() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if exists (select 1 from public.incidents where id = new.incident_id and status = 'RESOLVED') then
-    raise exception 'INCIDENT_IS_CLOSED';
-  end if;
   new.author_id := auth.uid();
   new.author_name := coalesce((select full_name from public.profiles where user_id = auth.uid()), '');
   new.created_at := now();
@@ -100,7 +99,7 @@ create trigger log_incident_taken after update on public.incidents
 grant update (handler_id) on public.incidents to authenticated;
 revoke all on public.incident_events from anon, authenticated, service_role;
 grant select on public.incident_events to authenticated, service_role;
-grant insert (id, incident_id, body, amount, photo) on public.incident_events to authenticated; -- never `kind`: only the database writes TAKEN
+grant insert (id, incident_id, body, amount, to_refund, photo) on public.incident_events to authenticated; -- never `kind`: only the database writes TAKEN
 
 -- "exists" follows the read rule of the incidents: whoever sees the incident sees its history.
 alter table public.incident_events enable row level security;

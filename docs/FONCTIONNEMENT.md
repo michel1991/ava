@@ -121,8 +121,10 @@ Code : `src/modules/drivers/`
 1. Une personne déclare une panne, un accident, un dégât ou autre chose, avec 4 photos au maximum.
 2. La base ajoute elle-même le nom de la personne, son superviseur et la plaque. Le téléphone ne les choisit pas.
 3. Une personne autorisée appuie sur **Je m'en occupe** : l'incident est « En cours », avec son nom et l'heure. Une autre peut **prendre le relais**.
-4. Chacune ajoute des **notes de suivi** : un texte, l'argent envoyé ou une photo (reçu, réparation). Un seul des trois suffit.
-5. L'une d'elles le résout en écrivant ce qui a été fait. Ce texte est obligatoire. Ensuite, plus rien ne change et on ne peut plus ajouter de note.
+4. Chacune ajoute des **notes de suivi** : un texte obligatoire, une photo facultative (reçu, réparation) et, si elle le veut,
+   un montant. Une personne qui a payé avec son argent coche « À me rembourser ».
+5. L'une d'elles le résout en écrivant ce qui a été fait. Ce texte est obligatoire et ne change plus. L'incident ne se rouvre pas,
+   mais on peut encore ajouter une note, par exemple pour un remboursement.
 
 | Rôle de départ | Déclarer | Suivre et résoudre |
 |---|---|---|
@@ -133,7 +135,8 @@ Code : `src/modules/drivers/`
 
 - Envoyer l'argent ne résout pas l'incident : il est résolu quand la réparation est faite.
 - Une note ne se modifie pas et ne s'efface pas. Une erreur se corrige par une nouvelle note.
-- L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette.
+- L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette, et les
+  remboursements ne sont pas suivis.
 
 Les incidents s'écrivent directement dans la base, sans passer par la fonction serveur.
 
@@ -165,7 +168,7 @@ Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
 L'application ne prévient personne toute seule. Après l'envoi d'un incident ou d'une recette, sa fiche affiche donc un encadré d'attention avec un bouton **Prévenir**.
 
 - Le bouton ouvre le partage du téléphone (WhatsApp, SMS, e-mail...) avec un message déjà écrit et l'adresse de la fiche. La personne choisit le destinataire.
-- L'encadré est montré à la personne qui a envoyé la recette, tant qu'elle est à traiter. Pour un incident non résolu, il est montré à la dernière personne qui a agi : déclaration, prise en charge ou note.
+- L'encadré est montré à la personne qui a envoyé la recette, tant qu'elle est à traiter. Pour un incident, il est montré à la dernière personne qui a agi (déclaration, prise en charge ou note), jusqu'à la résolution.
 - Ni un montant, ni le texte d'une note ne sont **jamais** dans le message. La plaque du véhicule y est, pour un incident. Ouvrir l'adresse demande un compte qui a le droit de voir la fiche.
 - Sans partage dans le navigateur (certains ordinateurs, ou une adresse en `http://`), trois boutons le remplacent : **WhatsApp**, **E-mail** et **Copier le message**. Le message est aussi affiché, pour le copier à la main.
 - L'application ne sait pas si le message est vraiment parti.

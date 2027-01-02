@@ -149,9 +149,9 @@ export function supabaseBackend(sb) {
         if (!taken) fail('ALREADY_TAKEN')
       },
       /** @param {Data<'incidentEvents'>} note @param {Blob|null} [blob] */
-      async addNote({ id, incidentId, body, amount }, blob) {
+      async addNote({ id, incidentId, body, amount = null, toRefund = false }, blob) {
         const photo = blob ? await sendIncidentPhoto(`${await uid()}/${incidentId}`, 'note', blob) : null
-        await insertOnce({ id, incidentId, body, amount, photo }, ['incidentId', 'body', 'amount', 'photo'], {
+        await insertOnce({ id, incidentId, body, amount, toRefund, photo }, ['incidentId', 'body', 'amount', 'toRefund', 'photo'], {
           insert: (row) => tables.incidentEvents.insert(row),
           find: (key) => tables.incidentEvents.get({ id: key }),
         })

@@ -160,7 +160,7 @@ const taken = await dri.incidents.get(incidentId)
 check('the driver sees who is on it', [sup.id, tre.id].includes(taken.handlerId) && Boolean(taken.handlerName && taken.handledAt), taken)
 await dri.sb.from('incidents').update({ handler_id: admin.id }).eq('id', incidentId)
 check('nobody can name someone else', (await dri.incidents.get(incidentId)).handlerId === dri.id)
-const note = { id: crypto.randomUUID(), incidentId, body: null, amount: 30000 }
+const note = { id: crypto.randomUUID(), incidentId, body: 'Pour le pneu', amount: 30000 }
 const proof = jpeg(7)
 await tre.incidents.addNote(note, proof)
 await tre.incidents.addNote(note, proof)
@@ -172,7 +172,8 @@ check('nor edits a note', await direct(tre, (s) => s.from('incident_events').upd
 await sup.incidents.resolve(incidentId, 'Pneu remplacé')
 check('supervisor closes it', (await dri.incidents.list())[0].resolvedByName.startsWith('sup'))
 await refuses('nobody rewrites the explanation afterwards', admin.incidents.resolve(incidentId, 'Autre texte'), 'INCIDENT_IS_CLOSED')
-await refuses('nor adds a note', dri.incidents.addNote({ id: crypto.randomUUID(), incidentId, body: 'x' }), 'INCIDENT_IS_CLOSED')
+await tre.incidents.addNote({ id: crypto.randomUUID(), incidentId, body: 'Remboursé', amount: 3000 })
+check('a note can still be added, without reopening it', (await dri.incidents.events(incidentId)).length === 4 && (await dri.incidents.get(incidentId)).status === 'RESOLVED')
 await refuses('nor takes it', dri.incidents.take({ ...taken, handlerId: dri.id }), 'ALREADY_TAKEN')
 const own = { ...incident, id: crypto.randomUUID() }
 await dri.incidents.report(own, [])

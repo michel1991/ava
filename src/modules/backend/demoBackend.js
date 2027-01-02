@@ -163,12 +163,14 @@ export function demoBackend() {
     const rows = (await all('incidents')).sort(newest('createdAt'))
     return can(a, 'incident.read.all') ? rows : rows.filter((i) => i.reporterId === a.id || (i.supervisorId === a.id && can(a, 'incident.handle')))
   }
-  /** An open incident this person may handle. */
-  async function openIncident(id) {
+  /** An incident this person may handle. */
+  async function handledIncident(id) {
     const a = await need('incident.handle')
-    const incident = (await visibleIncidents()).find((i) => i.id === id) ?? fail('FORBIDDEN')
-    if (incident.status === 'RESOLVED') fail('INCIDENT_IS_CLOSED')
-    return { a, incident }
+    return { a, incident: (await visibleIncidents()).find((i) => i.id === id) ?? fail('FORBIDDEN') }
+  }
+  async function openIncident(id) {
+    const found = await handledIncident(id)
+    return found.incident.status === 'RESOLVED' ? fail('INCIDENT_IS_CLOSED') : found
   }
   const incidentEvent = (a, { id = uuid(), ...event }) =>
     put('incidentEvents', id, { id, ...event, authorId: a.id, authorName: a.name, createdAt: new Date().toISOString() })
@@ -277,11 +279,11 @@ export function demoBackend() {
         await put('incidents', id, { ...incident, handlerId: a.id, handlerName: a.name, handledAt: new Date().toISOString() })
         await incidentEvent(a, { incidentId: id, kind: 'TAKEN' })
       },
-      async addNote({ id, incidentId, body, amount }, blob) {
-        const { a } = await openIncident(incidentId)
+      async addNote({ id, incidentId, body, amount = null, toRefund = false }, blob) {
+        const { a } = await handledIncident(incidentId)
         const photo = blob ? `${a.id}/${incidentId}/note-${id}.jpg` : null
         if (blob) await put('files', photo, blob)
-        await incidentEvent(a, { id, incidentId, kind: 'NOTE', body, amount, photo })
+        await incidentEvent(a, { id, incidentId, kind: 'NOTE', body, amount, toRefund, photo })
       },
       async resolve(id, resolution) {
         const { a, incident } = await openIncident(id)

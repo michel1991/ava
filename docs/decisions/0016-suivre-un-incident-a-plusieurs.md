@@ -12,7 +12,9 @@ avancer, le trésorier par exemple en envoyant l'argent. Il faut savoir qui s'en
 
 - **« En cours » n'est pas un statut** : c'est un incident ouvert dont quelqu'un s'occupe (`handler_id`).
 - **Un historique** (`incident_events`) garde les prises en charge et les notes. Aucune ligne ne se modifie ni ne s'efface.
-- **Une note** contient un texte, un montant envoyé ou une photo. Tous sont facultatifs, mais il en faut au moins un.
+- **Une note** a un texte obligatoire et une photo facultative. Une case ajoute un montant, et une autre demande
+  son remboursement (`to_refund`). Le texte dit à quoi l'argent a servi.
+- **Un incident résolu accepte encore des notes**, car un remboursement peut venir après. Il ne se rouvre pas.
 - **Envoyer l'argent ne résout pas l'incident** : le véhicule peut être encore en panne.
 - **Pas de nouveau droit** : `incident.handle` permet déjà d'agir sur ses incidents et ceux de ses chauffeurs, et sur tous avec `incident.read.all`.
   Le script les donne au chauffeur et au trésorier **une seule fois**, à son premier lancement. Ensuite, seul compte ce qui est coché dans Admin.
@@ -24,6 +26,8 @@ avancer, le trésorier par exemple en envoyant l'argent. Il faut savoir qui s'en
 |---|---|
 | Un statut `IN_PROGRESS` | L'ancienne version du site, ou un téléphone pas encore à jour, l'afficherait comme « Résolu » |
 | Un module d'argent, comme les recettes (signature, réception) | Trop lourd pour l'achat d'un pneu. Le propriétaire du projet préfère une note avec des preuves facultatives |
+| Un montant obligatoire dans chaque note | Il bloquerait « garage appelé » |
+| Choisir entre « argent envoyé » et « payé avec mon argent » | Un choix de plus à chaque montant. Seul le remboursement change la suite |
 | Résoudre dès que l'argent est envoyé | L'incident disparaîtrait avant la réparation |
 
 ## Conséquences
