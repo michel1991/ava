@@ -53,8 +53,8 @@ Dans le bandeau noir, la liste **Se mettre à la place de** remplace la connexio
 |---|---|---|
 | Awa | Administratrice | Voit tout, gère les comptes et les droits, mais n'envoie pas et ne réceptionne pas de recette |
 | Paul | Superviseur | Véhicules, contrôles, chauffeurs, incidents, envoi des recettes |
-| Marie | Trésorière | Réception des recettes |
-| Jean Mbarga | Chauffeur | Voit ses recettes, déclare ses incidents |
+| Marie | Trésorière | Réception des recettes, suivi des incidents |
+| Jean Mbarga | Chauffeur | Voit ses recettes, déclare et suit ses incidents |
 
 Les adresses en `@demo.local` visibles dans **Admin > Comptes** sont fictives : elles ne servent pas à se connecter.
 

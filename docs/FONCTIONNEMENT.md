@@ -100,8 +100,8 @@ Code : `src/modules/remittances/` ; les règles sont dans `domain/remittance.js`
 |---|---|
 | Administrateur | Tout, sauf envoyer et réceptionner une recette |
 | Superviseur | Véhicules, contrôles, ses chauffeurs, envoi des recettes, incidents |
-| Trésorier | Voir et réceptionner les recettes |
-| Chauffeur | Voir les véhicules et ses recettes, déclarer un incident |
+| Trésorier | Voir et réceptionner les recettes, suivre et résoudre tous les incidents |
+| Chauffeur | Voir les véhicules et ses recettes, déclarer, suivre et résoudre ses incidents |
 
 Ce tableau est le réglage **à l'installation**. Ensuite, seul compte ce qui est coché dans l'application.
 
@@ -120,11 +120,24 @@ Code : `src/modules/drivers/`
 
 1. Une personne déclare une panne, un accident, un dégât ou autre chose, avec 4 photos au maximum.
 2. La base ajoute elle-même le nom de la personne, son superviseur et la plaque. Le téléphone ne les choisit pas.
-3. Une personne autorisée le résout en écrivant ce qui a été fait. Ce texte est obligatoire, et ne change plus ensuite.
+3. Une personne autorisée appuie sur **Je m'en occupe** : l'incident est « En cours », avec son nom et l'heure. Une autre peut **prendre le relais**.
+4. Chacune ajoute des **notes de suivi** : un texte, l'argent envoyé ou une photo (reçu, réparation). Un seul des trois suffit.
+5. L'une d'elles le résout en écrivant ce qui a été fait. Ce texte est obligatoire. Ensuite, plus rien ne change et on ne peut plus ajouter de note.
+
+| Rôle de départ | Déclarer | Suivre et résoudre |
+|---|---|---|
+| Chauffeur | Oui | Ses incidents |
+| Superviseur | Oui | Ceux qu'il a déclarés et ceux de ses chauffeurs |
+| Trésorier | Non | Tous |
+| Administrateur | Oui | Tous |
+
+- Envoyer l'argent ne résout pas l'incident : il est résolu quand la réparation est faite.
+- Une note ne se modifie pas et ne s'efface pas. Une erreur se corrige par une nouvelle note.
+- L'argent noté est une information signée par son auteur. Personne n'en confirme la réception, contrairement à une recette.
 
 Les incidents s'écrivent directement dans la base, sans passer par la fonction serveur.
 
-Code : `src/modules/incidents/`, `stamp_incident` dans `supabase/remittances.sql`
+Code : `src/modules/incidents/`, `supabase/updates/20270102124040_incident_follow_up.sql`. Raisons : fiche [0016](decisions/0016-suivre-un-incident-a-plusieurs.md)
 
 ## Page « À faire »
 
@@ -136,7 +149,9 @@ Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 | Recette en retard de plus de 24 h | Qui peut annuler |
 | Écart de montant | Le superviseur et le chauffeur concernés |
 | Recette annulée | Le superviseur, le chauffeur et le trésorier concernés, sauf la personne qui l'a annulée |
-| Incident à traiter | Qui peut traiter cet incident |
+| Incident à traiter | Qui peut traiter cet incident, tant que personne ne s'en occupe. Pas le chauffeur qui l'a déclaré, s'il a un superviseur |
+| Incident dont vous vous occupez | La personne qui s'en occupe |
+| Incident pris en charge | La personne qui l'a déclaré |
 | Incident résolu | La personne qui l'a déclaré |
 
 - La liste se met à jour à l'ouverture, au retour sur l'application, et toutes les 5 minutes à l'écran (`TASKS_REFRESH_MINUTES`).
@@ -150,8 +165,8 @@ Code : `src/modules/tasks/` ; qui doit faire quoi est dans `domain/tasks.js`
 L'application ne prévient personne toute seule. Après l'envoi d'un incident ou d'une recette, sa fiche affiche donc un encadré d'attention avec un bouton **Prévenir**.
 
 - Le bouton ouvre le partage du téléphone (WhatsApp, SMS, e-mail...) avec un message déjà écrit et l'adresse de la fiche. La personne choisit le destinataire.
-- L'encadré est montré à la personne qui a déclaré l'incident ou envoyé la recette, tant que la fiche est à traiter.
-- Le montant d'une recette n'est **jamais** dans le message. La plaque du véhicule y est, pour un incident. Ouvrir l'adresse demande un compte qui a le droit de voir la fiche.
+- L'encadré est montré à la personne qui a envoyé la recette, tant qu'elle est à traiter. Pour un incident non résolu, il est montré à la dernière personne qui a agi : déclaration, prise en charge ou note.
+- Ni un montant, ni le texte d'une note ne sont **jamais** dans le message. La plaque du véhicule y est, pour un incident. Ouvrir l'adresse demande un compte qui a le droit de voir la fiche.
 - Sans partage dans le navigateur (certains ordinateurs, ou une adresse en `http://`), trois boutons le remplacent : **WhatsApp**, **E-mail** et **Copier le message**. Le message est aussi affiché, pour le copier à la main.
 - L'application ne sait pas si le message est vraiment parti.
 

@@ -25,14 +25,14 @@ export function translator({ name, fields, renamed }) {
 
 /**
  * Every query to the tables goes through here. Each function takes and returns the names of the code.
- * `where` compares each field with a value, or with a list of values.
+ * `where` compares each field with a value, with a list of values, or with null (nothing in it).
  * `returning`: 'single' = exactly one row, or an error; 'maybeSingle' = one row or null.
  * @template {keyof Tables} T
  */
 function openTable(db, definition, unwrap) {
   const { column, toRow, fromRow } = translator(definition)
   const filter = (query, where) =>
-    Object.entries(where).reduce((q, [f, v]) => (Array.isArray(v) ? q.in(column(f), v) : q.eq(column(f), v)), query)
+    Object.entries(where).reduce((q, [f, v]) => (Array.isArray(v) ? q.in(column(f), v) : v === null ? q.is(column(f), v) : q.eq(column(f), v)), query)
   const finish = async (query, returning) => {
     const data = unwrap(await (returning ? query.select()[returning]() : query))
     return returning ? fromRow(data) : undefined

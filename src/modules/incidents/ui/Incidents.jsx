@@ -6,10 +6,13 @@ import { uuid } from '../../../lib/uuid.js'
 import { backend } from '../../backend/index.js'
 import { useCan, useSession } from '../../access/ui/session.jsx'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
-import { Async, Empty, ErrorText, Page, PhotoField } from '../../shared/ui/components.jsx'
+import { Async, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
 import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { INCIDENT_KINDS } from '../../shared/ui/messages.js'
+
+/** @typedef {import('../../shared/database.js').Row<'incidents'>} Incident */
+/** @typedef {import('../../shared/database.js').Row<'incidentEvents'>} IncidentEvent */
 
 export default function Incidents({ route }) {
   return route === 'new' ? <NewIncident /> : route ? <OneIncident key={route} id={route} /> : <IncidentList />
@@ -34,7 +37,7 @@ function IncidentList() {
           if (!shown.length) return <Empty>{onlyOpen ? 'Aucun incident à traiter.' : 'Aucun incident déclaré.'}</Empty>
           return (
             <ul className="grid gap-3 md:grid-cols-2">
-              {shown.map((i) => <li key={i.id} className="grid"><IncidentCard incident={i} urls={urls} onDone={state.reload} /></li>)}
+              {shown.map((i) => <li key={i.id} className="grid"><IncidentCard incident={i} urls={urls} link /></li>)}
             </ul>
           )
         }}
@@ -46,39 +49,59 @@ function IncidentList() {
 /** The address used by the "À faire" page and by the "Prévenir" message. Shows one incident, resolved or not. */
 function OneIncident({ id }) {
   const me = useSession()
+  const can = useCan()
+  const tasks = useTasks()
   const state = useLoad(async () => {
     const incident = await backend.incidents.get(id)
-    return { incident, urls: incident ? await backend.incidents.photoUrls(incident.photos) : {} }
+    if (!incident) return null
+    const events = await backend.incidents.events(id)
+    const urls = await backend.incidents.photoUrls([...incident.photos, ...events.map((e) => e.photo)])
+    return { incident, urls, events }
   }, [id])
+  const onDone = () => (tasks.reload(), state.reload())
   return (
     <Page title="Incident" back={['#/incidents', 'Incidents']}>
       <Async state={state}>
-        {({ incident, urls }) => !incident ? <Empty>Incident introuvable, ou réservé à d’autres personnes.</Empty> : (
-          <>
-            {incident.status === 'OPEN' && incident.reporterId === me.id && (
-              <NotifyBanner
-                subject="Incident à traiter"
-                text={`Incident déclaré (${INCIDENT_KINDS[incident.kind]})${incident.plate ? ` sur le véhicule ${incident.plate}` : ''}.`}
-                path={`#/incidents/${id}`}
-                saved="Votre incident est enregistré."
-              />
-            )}
-            <IncidentCard incident={incident} urls={urls} onDone={state.reload} />
-          </>
-        )}
+        {(data) => {
+          if (!data) return <Empty>Incident introuvable, ou réservé à d’autres personnes.</Empty>
+          const { incident, urls, events } = data
+          const open = incident.status === 'OPEN'
+          const notice = open && noticeOf(incident, events.at(-1), me.id)
+          return (
+            <>
+              {notice && <NotifyBanner key={events.length} subject={notice.subject} text={notice.text} path={`#/incidents/${id}`} saved={notice.saved} />}
+              <IncidentCard incident={incident} urls={urls} />
+              {events.length > 0 && <History events={events} urls={urls} />}
+              {open && can('incident.handle') && <FollowUp incident={incident} onDone={onDone} />}
+            </>
+          )
+        }}
       </Async>
     </Page>
   )
 }
 
-/** @param {{ incident: import('../../shared/database.js').Row<'incidents'>, urls: Record<string, string>, onDone: () => any }} props */
-function IncidentCard({ incident: i, urls, onDone }) {
-  const can = useCan()
+/**
+ * What the person who acted last can tell the others, or null. Never what a note says, nor an amount: the message leaves the app.
+ * @param {Incident} incident @param {IncidentEvent|undefined} last @param {string} myId
+ */
+function noticeOf(incident, last, myId) {
+  if ((last ? last.authorId : incident.reporterId) !== myId) return null
+  const about = `(${INCIDENT_KINDS[incident.kind]})${incident.plate ? ` sur le véhicule ${incident.plate}` : ''}`
+  if (!last) return { subject: 'Incident à traiter', text: `Incident déclaré ${about}.`, saved: 'Votre incident est enregistré.' }
+  if (last.kind === 'TAKEN') return { subject: 'Incident pris en charge', text: `Je m’occupe de l’incident ${about}.`, saved: 'Vous vous occupez de cet incident.' }
+  return { subject: 'Nouvelle note sur un incident', text: `Nouvelle note sur l’incident ${about}.`, saved: 'Votre note est enregistrée.' }
+}
+
+const badge = (i) => (i.status === 'RESOLVED' ? ['Résolu', 'bg-green-700 text-white'] : i.handlerId ? ['En cours', 'bg-taxi text-neutral-900'] : ['À traiter', 'bg-alert text-white'])
+
+/** `link`: in the list, the card opens the incident. @param {{ incident: Incident, urls: Record<string, string>, link?: boolean }} props */
+function IncidentCard({ incident: i, urls, link }) {
   const [zoom, setZoom] = useState(null)
   return (
     <article className="card grid content-start gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`badge ${i.status === 'OPEN' ? 'bg-alert text-white' : 'bg-green-700 text-white'}`}>{i.status === 'OPEN' ? 'À traiter' : 'Résolu'}</span>
+        <span className={`badge ${badge(i)[1]}`}>{badge(i)[0]}</span>
         <b>{INCIDENT_KINDS[i.kind]}</b>
         {i.plate && <span className="plate">{i.plate}</span>}
       </div>
@@ -94,21 +117,99 @@ function IncidentCard({ incident: i, urls, onDone }) {
         </div>
       )}
       {i.status === 'RESOLVED' && <p className="border-l-4 border-green-700 pl-3 break-words">{i.resolution} <span className="muted block">{i.resolvedByName} · {fmtDate(i.resolvedAt)}</span></p>}
-      {i.status === 'OPEN' && can('incident.handle') && <Resolve incident={i} onDone={onDone} />}
+      {i.status === 'OPEN' && i.handlerId && <p><b>{i.handlerName}</b> s’en occupe <span className="muted">· depuis le {fmtDate(i.handledAt)}</span></p>}
+      {link && <a href={`#/incidents/${i.id}`} className="btn justify-self-start">Ouvrir<span className="sr-only"> l’incident {INCIDENT_KINDS[i.kind]} {i.plate}</span></a>}
       <Lightbox src={zoom} onClose={() => setZoom(null)} />
     </article>
   )
 }
 
-/** @param {{ incident: import('../../shared/database.js').Row<'incidents'>, onDone: () => any }} props */
+/** @param {{ events: IncidentEvent[], urls: Record<string, string> }} props */
+function History({ events, urls }) {
+  const [zoom, setZoom] = useState(null)
+  return (
+    <section className="card grid gap-3">
+      <h2 className="text-xl font-bold">Suivi</h2>
+      <ol className="grid gap-3">
+        {events.map((e) => (
+          <li key={e.id} className="border-l-4 border-neutral-300 pl-3 dark:border-neutral-700">
+            {e.amount && <b className="block">Argent envoyé : {fcfa(e.amount)}</b>}
+            <p className="whitespace-pre-line break-words">{e.kind === 'TAKEN' ? 'S’en occupe' : e.body}</p>
+            {urls[e.photo] && (
+              <button className="my-2 block" onClick={() => setZoom(urls[e.photo])} aria-label="Agrandir la photo de la note">
+                <img src={urls[e.photo]} alt="" className="h-28 w-28 rounded-lg object-cover" />
+              </button>
+            )}
+            <span className="muted">{e.authorName} · {fmtDate(e.createdAt)}</span>
+          </li>
+        ))}
+      </ol>
+      <Lightbox src={zoom} onClose={() => setZoom(null)} />
+    </section>
+  )
+}
+
+/** @param {{ incident: Incident, onDone: () => any }} props */
+function FollowUp({ incident, onDone }) {
+  const me = useSession()
+  const { busy, error, run } = useAction()
+  const take = () => run(() => backend.incidents.take(incident).finally(onDone)) // refused: the screen shows who has it
+  return (
+    <section className="card grid gap-4">
+      <h2 className="text-xl font-bold">Faire avancer</h2>
+      {incident.handlerId !== me.id && (
+        <button className="btn btn-main justify-self-start" disabled={busy} onClick={take}>{incident.handlerId ? 'Prendre le relais' : 'Je m’en occupe'}</button>
+      )}
+      <ErrorText>{error}</ErrorText>
+      <AddNote incident={incident} onDone={onDone} />
+      <Resolve incident={incident} onDone={onDone} />
+    </section>
+  )
+}
+
+/** @param {{ incident: Incident, onDone: () => any }} props */
+function AddNote({ incident, onDone }) {
+  const [id, setId] = useState(uuid) // kept until the note is saved: sent again after a network cut, it is not recorded twice
+  const [text, setText] = useState('')
+  const [amount, setAmount] = useState('')
+  const [photo, setPhoto] = useState(null)
+  const { busy, error, run } = useAction()
+  const submit = (e) => {
+    e.preventDefault()
+    run(async () => {
+      await backend.incidents.addNote({ id, incidentId: incident.id, body: text.trim() || null, amount: Number(amount) || null }, photo)
+      setId(uuid())
+      setText('')
+      setAmount('')
+      setPhoto(null)
+      await onDone()
+    })
+  }
+  return (
+    <form className="grid gap-3" onSubmit={submit}>
+      <label className="label">Note de suivi
+        <textarea className="field py-2" rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Garage appelé, pièce commandée…" />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="label content-start">Argent envoyé, en FCFA (facultatif)
+          <input className="field" inputMode="numeric" autoComplete="off" value={amount && Number(amount).toLocaleString('fr-FR')} onChange={(e) => setAmount(digits(e.target.value).slice(0, 9))} />
+        </label>
+        <PhotoField label="Photo : reçu, réparation (facultatif)" tip="Montrez le reçu ou la réparation." value={photo} onChange={setPhoto} />
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <button className="btn justify-self-start" disabled={busy || !(text.trim() || Number(amount) || photo)}>Ajouter la note</button>
+    </form>
+  )
+}
+
+/** @param {{ incident: Incident, onDone: () => any }} props */
 function Resolve({ incident, onDone }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const { busy, error, run } = useAction()
-  const tasks = useTasks()
   if (!open) return <button className="btn justify-self-start" onClick={() => setOpen(true)}>Marquer comme résolu</button>
   return (
-    <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), run(async () => (await backend.incidents.resolve(incident.id, text.trim()), tasks.reload(), await onDone())))}>
+    <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), run(async () => (await backend.incidents.resolve(incident.id, text.trim()), await onDone())))}>
       <label className="label">Ce qui a été fait
         <textarea className="field py-2" rows="2" maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} />
       </label>

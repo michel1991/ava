@@ -32,8 +32,9 @@ export const TABLES = {
   remittanceEvents: table('remittance_events', ['id', 'remittanceId', 'actorId', 'actorName', 'fromStatus', 'toStatus', 'occurredAt']),
   incidents: table('incidents', [
     ...COMMON, 'reporterId', 'reporterName', 'supervisorId', 'vehicleId', 'plate', 'kind', 'description', 'photos',
-    'status', 'resolution', 'resolvedByName', 'resolvedAt',
+    'status', 'resolution', 'resolvedByName', 'resolvedAt', 'handlerId', 'handlerName', 'handledAt',
   ]),
+  incidentEvents: table('incident_events', [...COMMON, 'incidentId', 'kind', 'body', 'amount', 'photo', 'authorId', 'authorName']),
   activityLog: table('activity_log', ['id', 'occurredAt', 'actorId', 'actorName', 'action', 'tableName', 'record', 'previous']),
   errorLogs: table('error_logs', [
     ...COMMON, 'source', 'code', 'message', 'stack', 'route', 'context', 'appVersion', 'userAgent', 'requestId', 'userId', 'resolvedAt',

@@ -25,7 +25,11 @@ it.each([
   ['cancelled by someone else', taskForRemittance, cancelled, { sup: 'REMITTANCE_CANCELLED', dri: 'REMITTANCE_CANCELLED' }],
   ['cancelled after being received', taskForRemittance, { ...received, ...cancelled }, { sup: 'REMITTANCE_CANCELLED', tre: 'REMITTANCE_CANCELLED', dri: 'REMITTANCE_CANCELLED' }],
   ['cancelled by the supervisor', taskForRemittance, { ...cancelled, cancelledBy: 'sup' }, { dri: 'REMITTANCE_CANCELLED' }],
-  ['incident open', taskForIncident, open, { sup: 'HANDLE_INCIDENT', adm: 'HANDLE_INCIDENT' }],
+  ['incident open', taskForIncident, open, { sup: 'HANDLE_INCIDENT', tre: 'HANDLE_INCIDENT', adm: 'HANDLE_INCIDENT' }],
+  ['incident reported by a supervisor', taskForIncident, { ...open, supervisorId: null, reporterId: 'sup' }, { sup: 'HANDLE_INCIDENT', tre: 'HANDLE_INCIDENT', adm: 'HANDLE_INCIDENT' }],
+  ['incident taken by the treasurer', taskForIncident, { ...open, handlerId: 'tre', handledAt: ago(1) }, { tre: 'FOLLOW_INCIDENT', dri: 'INCIDENT_TAKEN' }],
+  ['incident taken last month', taskForIncident, { ...open, handlerId: 'sup', handledAt: ago(24 * 30) }, { sup: 'FOLLOW_INCIDENT' }],
+  ['incident taken by its reporter', taskForIncident, { ...open, handlerId: 'dri', handledAt: ago(1) }, { dri: 'FOLLOW_INCIDENT' }],
   ['incident resolved', taskForIncident, resolved, { dri: 'INCIDENT_RESOLVED' }],
   ['incident resolved by its reporter', taskForIncident, { ...resolved, resolvedByName: 'Jean' }, {}],
 ])('%s', (_, rule, record, expected) => expect(who(rule, record)).toEqual(expected))

@@ -13,10 +13,12 @@ const incident = (i) => [INCIDENT_KINDS[i.kind], i.plate].filter(Boolean).join('
 // [one, several, title of a line, its detail], in the order of the page.
 const KINDS = {
   HANDLE_INCIDENT: ['incident à traiter', 'incidents à traiter', incident, (i) => `${i.reporterName}, ${fmtDate(i.createdAt)} : ${i.description}`],
+  FOLLOW_INCIDENT: ['incident dont vous vous occupez', 'incidents dont vous vous occupez', incident, (i) => `${i.reporterName}, ${fmtDate(i.createdAt)} : ${i.description}`],
   RECEIVE_REMITTANCE: ['recette à réceptionner', 'recettes à réceptionner', remittance, sent],
   CHASE_REMITTANCE: ['recette en retard : prévenez le trésorier', 'recettes en retard : prévenez le trésorier', remittance, sent],
   CHECK_DISCREPANCY: ['écart de montant à vérifier', 'écarts de montant à vérifier', remittance, (r) => `Déclaré : ${fcfa(r.declaredAmount)}. Compté : ${fcfa(r.receivedAmount)}.`],
   REMITTANCE_CANCELLED: ['recette annulée', 'recettes annulées', remittance, (r) => `Par ${r.cancelledByName} : ${r.cancelReason}`],
+  INCIDENT_TAKEN: ['incident pris en charge', 'incidents pris en charge', incident, (i) => `${i.handlerName} s’en occupe depuis le ${fmtDate(i.handledAt)}.`],
   INCIDENT_RESOLVED: ['incident résolu', 'incidents résolus', incident, (i) => `Par ${i.resolvedByName} : ${i.resolution}`],
 }
 
