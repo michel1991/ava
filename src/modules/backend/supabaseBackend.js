@@ -55,8 +55,9 @@ export function supabaseBackend(sb) {
   return {
     async me() {
       const id = await uid()
-      const profile = await tables.profiles.get({ userId: id })
-      const granted = profile?.roleKey ? await tables.rolePermissions.list({ fields: ['permission'], where: { roleKey: profile.roleKey } }) : []
+      // Both at once, for every role (a few dozen short rows): one after the other doubles the wait at each opening on a weak network.
+      const [profile, everyRole] = await Promise.all([tables.profiles.get({ userId: id }), tables.rolePermissions.list()])
+      const granted = everyRole.filter((g) => g.roleKey === profile?.roleKey)
       return {
         id, name: profile?.fullName || profile?.email || '', roleKey: profile?.roleKey ?? null,
         isActive: profile?.isActive ?? false, permissions: granted.map((g) => g.permission),
