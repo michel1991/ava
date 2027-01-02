@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.1](https://github.com/michel1991/ava/compare/v2.12.0...v2.12.1) (2027-01-02)
+
+
+### Corrections
+
+* **controles:** dit clairement comment quitter l'aide ([#60](https://github.com/michel1991/ava/issues/60)) ([4ad5aee](https://github.com/michel1991/ava/commit/4ad5aee8717f5820821eca7493a5874e34d846f4))
+
 ## [2.12.0](https://github.com/michel1991/ava/compare/v2.11.0...v2.12.0) (2027-01-02)
 
 
