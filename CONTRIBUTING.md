@@ -346,3 +346,24 @@ Ne modifiez pas le numéro à la main dans `package.json` ou `src/version.js`, e
 
 Le détail des workflows, et que faire si `deploy` échoue : [deploy/WORKFLOWS.md](deploy/WORKFLOWS.md).
 Réglages et étapes manuelles : [deploy/DEPLOIEMENT-CLOUDFLARE.md](deploy/DEPLOIEMENT-CLOUDFLARE.md).
+
+## Nommer un script de base de données
+
+Chaque fichier de `supabase/updates/` s'appelle `AAAAMMJJHHmmss_sujet.sql` : année, mois, jour, heure, minute et seconde de sa création, en **UTC**.
+C'est le [format de Supabase](https://supabase.com/docs/guides/ai-tools/ai-prompts/database-create-migration). L'ordre des noms est l'ordre d'exécution.
+
+```bash
+touch "supabase/updates/$(date -u +%Y%m%d%H%M%S)_kilometrage.sql"
+```
+
+| Interdit | Pourquoi | Correct |
+|---|---|---|
+| `2027-01-15-kilometrage.sql` | Deux fichiers du même jour se classent par sujet | `20270115093000_kilometrage.sql` |
+| `20270115093000-kilometrage.sql` | Un tiret au lieu de `_` | `20270115093000_kilometrage.sql` |
+| `20270115093000_Kilométrage.sql` | Majuscule et accent | `20270115093000_kilometrage.sql` |
+
+- **Sujet** : minuscules sans accent, chiffres et `_`.
+- **Avant de fusionner**, si un script plus récent que le vôtre est arrivé sur `main`, redonnez au vôtre l'heure actuelle : il doit rester le dernier.
+- **Après la fusion**, ne renommez plus le fichier et ne modifiez plus son contenu : ajoutez-en un autre.
+
+`npm test` refuse un nom mal écrit et deux scripts de la même seconde. Les règles sur le contenu : [supabase/updates/LISEZMOI.md](supabase/updates/LISEZMOI.md).

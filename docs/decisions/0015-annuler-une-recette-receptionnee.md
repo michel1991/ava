@@ -36,4 +36,4 @@ l'erreur restait dans la liste pour toujours. Il faut pouvoir la corriger sans q
 
 ## Où dans le code
 
-`src/modules/remittances/domain/remittance.js`, `supabase/updates/2027-01-02-cancel-received.sql`
+`src/modules/remittances/domain/remittance.js`, `supabase/updates/20270102114500_cancel_received.sql`

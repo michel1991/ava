@@ -31,5 +31,5 @@ Savoir qui a supprimé une fiche, ou changé un rôle, un droit ou un compte, et
 
 ## Où dans le code
 
-`supabase/updates/2027-01-01-activity-log.sql`, `src/modules/activity/`. Suivre une autre table :
+`supabase/updates/20270101211639_activity_log.sql`, `src/modules/activity/`. Suivre une autre table :
 [supabase/updates/LISEZMOI.md](../../supabase/updates/LISEZMOI.md)

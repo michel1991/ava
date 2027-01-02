@@ -172,7 +172,7 @@ Le projet et la raison du report sont dans la fiche [0013](decisions/0013-relanc
 
 Les recettes ont leur propre journal, visible dans le détail de chaque recette avec le droit de voir le journal.
 
-Code : `src/modules/activity/`, `supabase/updates/2027-01-01-activity-log.sql`
+Code : `src/modules/activity/`, `supabase/updates/20270101211639_activity_log.sql`
 
 ## Erreurs
 
