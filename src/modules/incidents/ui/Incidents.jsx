@@ -5,6 +5,7 @@ import { store } from '../../../lib/store.js'
 import { uuid } from '../../../lib/uuid.js'
 import { backend } from '../../backend/index.js'
 import { useCan, useSession } from '../../access/ui/session.jsx'
+import { maySettle } from '../../tasks/domain/tasks.js'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { Async, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
@@ -71,7 +72,7 @@ function OneIncident({ id }) {
             <>
               {notice && <NotifyBanner key={events.length} subject={notice.subject} text={notice.text} path={`#/incidents/${id}`} saved={notice.saved} />}
               <IncidentCard incident={incident} urls={urls} />
-              {events.length > 0 && <History events={events} urls={urls} />}
+              {events.length > 0 && <History events={events} urls={urls} onDone={onDone} />}
               {can('incident.handle') && <FollowUp incident={incident} onDone={onDone} />}
             </>
           )
@@ -126,19 +127,20 @@ function IncidentCard({ incident: i, urls, link }) {
   )
 }
 
-/** @param {{ events: IncidentEvent[], urls: Record<string, string> }} props */
-function History({ events, urls }) {
+/** @param {{ events: IncidentEvent[], urls: Record<string, string>, onDone: () => any }} props */
+function History({ events, urls, onDone }) {
+  const me = useSession()
   const [zoom, setZoom] = useState(null)
   const amounts = events.filter((e) => e.amount)
   const total = (list) => fcfa(list.reduce((sum, e) => sum + e.amount, 0))
-  const toRefund = amounts.filter((e) => e.toRefund)
+  const toRefund = amounts.filter((e) => e.toRefund && !e.settledAt)
   return (
     <section className="card grid gap-3">
       <h2 className="text-xl font-bold">Suivi</h2>
       <ol className="grid gap-3">
         {events.map((e) => (
           <li key={e.id} className="border-l-4 border-neutral-300 pl-3 dark:border-neutral-700">
-            {e.amount && <b className="block">Montant : {fcfa(e.amount)}{e.toRefund && ' · à rembourser'}</b>}
+            {e.amount && <b className="block">Montant : {fcfa(e.amount)}{e.toRefund && !e.settledAt && ' · à rembourser'}</b>}
             <p className="whitespace-pre-line break-words">{e.kind === 'TAKEN' ? 'S’en occupe' : e.body}</p>
             {urls[e.photo] && (
               <button className="my-2 block" onClick={() => setZoom(urls[e.photo])} aria-label="Agrandir la photo de la note">
@@ -146,12 +148,31 @@ function History({ events, urls }) {
               </button>
             )}
             <span className="muted">{e.authorName} · {fmtDate(e.createdAt)}</span>
+            {e.settledAt && <p className="mt-2 break-words"><b>Réglé</b>{e.settledComment && ` : ${e.settledComment}`} <span className="muted block">{e.settledByName} · {fmtDate(e.settledAt)}</span></p>}
+            {maySettle(me, e) && <Settle expense={e} onDone={onDone} />}
           </li>
         ))}
       </ol>
       {amounts.length > 1 && <p className="font-semibold">Total noté : {total(amounts)}{toRefund.length > 0 && `, dont ${total(toRefund)} à rembourser`}</p>}
       <Lightbox src={zoom} onClose={() => setZoom(null)} />
     </section>
+  )
+}
+
+/** The money was given back, or the comment says why not. @param {{ expense: IncidentEvent, onDone: () => any }} props */
+function Settle({ expense, onDone }) {
+  const [text, setText] = useState('')
+  const { busy, error, run } = useAction()
+  // Refused because someone else did it: the screen shows who.
+  const submit = (e) => (e.preventDefault(), run(() => backend.incidents.settle(expense.id, text.trim()).finally(onDone)))
+  return (
+    <form className="mt-3 grid gap-3" onSubmit={submit}>
+      <label className="label">Commentaire, ou motif d’un refus (facultatif)
+        <input className="field" maxLength={1000} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} placeholder="Payé en espèces" />
+      </label>
+      <ErrorText>{error}</ErrorText>
+      <button className="btn btn-main justify-self-start" disabled={busy}>C’est réglé</button>
+    </form>
   )
 }
 

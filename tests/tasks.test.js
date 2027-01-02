@@ -40,8 +40,17 @@ it('follows the permissions, not the role', () => {
   expect(taskForRemittance({ ...both, id: 'other' }, sent, NOW)).toBe('RECEIVE_REMITTANCE')
   expect(taskForRemittance({ ...both, id: 'other', isActive: false }, sent, NOW)).toBeNull()
 })
+it('an expense waits for whoever handles every incident, never for its author', () => {
+  const expense = { id: 'e', incidentId: 'i', toRefund: true, amount: 3000, authorId: 'dri' }
+  const settlers = (e) => people.filter((p) => tasksFor(p, [], [], [e], NOW).length).map((p) => p.id)
+  expect(settlers(expense)).toEqual(['tre', 'adm'])
+  expect(settlers({ ...expense, authorId: 'tre' })).toEqual(['adm'])
+  expect(settlers({ ...expense, settledAt: ago(1) })).toEqual([])
+  expect(settlers({ ...expense, toRefund: false })).toEqual([])
+  expect(tasksFor(people[2], [], [resolved], [expense], NOW).map((t) => t.path)).toEqual(['#/incidents/i']) // even once the incident is resolved
+})
 it('lists a record once and links to its screen', () => {
-  const list = tasksFor(people[0], [received, received], [open], NOW)
+  const list = tasksFor(people[0], [received, received], [open], [], NOW)
   expect(list.map((t) => t.path)).toEqual(['#/remittances/r', '#/incidents/i'])
 })
 
