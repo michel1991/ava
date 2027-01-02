@@ -11,8 +11,11 @@ export function StatusBadge({ inspection: i }) {
         {i.newCount} nouveau{i.newCount > 1 ? 'x' : ''} dégât{i.newCount > 1 ? 's' : ''}
       </span>
     )
-  return <span className="badge justify-self-start bg-neutral-300 dark:bg-neutral-700">Aucun nouveau dégât</span>
+  return <span className="badge justify-self-start bg-neutral-300 dark:bg-neutral-700">Aucun nouveau dégât signalé</span>
 }
+
+/** Faux si l'IA n'a regardé aucune photo : « aucun dégât » serait alors trompeur. @param {Inspection} i */
+export const analysed = (i) => Object.values(i.detections ?? {}).some(Boolean)
 
 /** État d'une zone pour un contrôle donné. @param {Inspection} i */
 export function zoneState(i, key) {

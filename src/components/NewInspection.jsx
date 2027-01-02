@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { store } from '../lib/store.js'
 import { reportError } from '../lib/errorReporter.js'
 import { shrink } from '../lib/image.js'
 import { uuid } from '../lib/uuid.js'
 import { messageFor } from '../modules/shared/ui/messages.js'
-import { detect, loadModel, markNew } from '../lib/detect.js'
+import { detect, loadModel, markNew, modelStatus } from '../lib/detect.js'
 import { ZONES } from '../lib/zones.js'
 import { PhotoBoxes } from './ui.jsx'
 import Camera from './Camera.jsx'
@@ -13,7 +13,7 @@ export default function NewInspection({ vehicleId, user }) {
   const [vehicle, setVehicle] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>|false} */ (null))
   const [prev, setPrev] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>[]} */ ([])) // contrôles précédents, du plus récent au plus ancien
   const [ghosts, setGhosts] = useState({}) // zone -> URL de la photo précédente
-  const [ai, setAi] = useState('loading') // loading | ready | off
+  const [ai, setAi] = useState(/** @type {{ state: 'checking'|'off'|'missing'|'loading'|'ready'|'failed', megabytes?: number, percent?: number }} */ ({ state: 'checking' }))
   const [shots, setShots] = useState({}) // zone -> { blob, url, detections, busy }
   const [cam, setCam] = useState(null) // zone en cours de prise de vue
   const [form, setForm] = useState({ km: '', driver: '', note: '' })
@@ -23,8 +23,20 @@ export default function NewInspection({ vehicleId, user }) {
 
   const [notLoaded, setNotLoaded] = useState(false)
 
+  const startAi = useCallback(() => {
+    setAi((a) => ({ ...a, state: 'loading' }))
+    loadModel((percent) => setAi((a) => ({ ...a, percent }))).then(
+      () => setAi({ state: 'ready' }),
+      (e) => (reportError(e), setAi((a) => ({ ...a, state: 'failed' })))
+    )
+  }, [])
+  const checkAi = useCallback(() => {
+    setAi({ state: 'checking' })
+    modelStatus().then((s) => (s.state === 'ready' ? startAi() : setAi(s)), () => setAi({ state: 'failed' }))
+  }, [startAi])
+
   useEffect(() => {
-    loadModel().then((m) => setAi(m ? 'ready' : 'off'))
+    checkAi()
     Promise.all([store.listVehicles(), store.listInspections(vehicleId)]).then(async ([vs, ins]) => {
       setVehicle(vs.find((v) => v.id === vehicleId) || false)
       setPrev(ins)
@@ -32,7 +44,7 @@ export default function NewInspection({ vehicleId, user }) {
       const urls = await store.photoUrls(Object.values(paths))
       setGhosts(Object.fromEntries(Object.entries(paths).map(([k, p]) => [k, urls[p]])))
     }).catch((e) => (reportError(e), setNotLoaded(true)))
-  }, [vehicleId])
+  }, [vehicleId, checkAi])
 
   // Dégâts relevés au dernier contrôle où cette zone a été analysée (null = pas de référence).
   const previousFor = (key) => {
@@ -40,17 +52,30 @@ export default function NewInspection({ vehicleId, user }) {
     return Array.isArray(i?.detections?.[key]) ? i.detections[key] : null
   }
 
+  // Sans analyse, la photo reste utile : on la garde.
+  async function analyse(key, bitmap) {
+    const found = await detect(bitmap).catch((e) => reportError(e))
+    return found ? markNew(found, previousFor(key)) : null
+  }
+
+  // L'IA vient d'arriver : analyser les photos prises en attendant.
+  useEffect(() => {
+    if (ai.state !== 'ready') return
+    for (const { key } of ZONES.filter((z) => z.ai && shots[z.key]?.blob && !shots[z.key].detections)) {
+      const { blob } = shots[key]
+      createImageBitmap(blob).then((bitmap) => analyse(key, bitmap)).then((detections) =>
+        // Une photo reprise entre-temps a déjà sa propre analyse.
+        setShots((s) => (s[key]?.blob === blob ? { ...s, [key]: { ...s[key], detections } } : s)))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ai.state])
+
   async function onShot(zone, file) {
     setCam(null)
     setShots((s) => ({ ...s, [zone.key]: { busy: true } }))
     try {
       const { blob, bitmap } = await shrink(file)
-      let detections = null
-      if (zone.ai && ai === 'ready') {
-        // Sans analyse, la photo reste utile : on la garde.
-        const found = await detect(bitmap).catch((e) => reportError(e))
-        if (found) detections = markNew(found, previousFor(zone.key))
-      }
+      const detections = zone.ai && ai.state === 'ready' ? await analyse(zone.key, bitmap) : null
       setShots((s) => ({ ...s, [zone.key]: { blob, url: URL.createObjectURL(blob), detections } }))
     } catch {
       setShots(({ [zone.key]: _, ...s }) => s)
@@ -102,9 +127,8 @@ export default function NewInspection({ vehicleId, user }) {
         <p className="mt-2 text-neutral-600 dark:text-neutral-400">
           Touchez une zone pour la photographier. {prev.length ? 'La photo précédente apparaît en transparence : alignez-vous dessus.' : 'Ce premier contrôle servira de référence.'}
         </p>
-        <p className="mt-1 text-sm font-semibold">
-          {{ loading: 'IA : chargement du modèle…', ready: 'IA : prête, la détection se fait sur ce téléphone.', off: 'IA non installée : comparez les photos à l’œil (voir le guide pour l’ajouter).' }[ai]}
-        </p>
+        {/* Taille encore inconnue : la redemander, pour ne jamais télécharger sans l'avoir annoncée. */}
+        <AiStatus ai={ai} onStart={ai.megabytes ? startAi : checkAi} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -152,5 +176,30 @@ export default function NewInspection({ vehicleId, user }) {
 
       {z && <Camera title={z.label} tip={z.tip} ghost={ghosts[z.key]} onClose={() => setCam(null)} onShot={(f) => onShot(z, f)} />}
     </div>
+  )
+}
+
+/** @param {{ ai: { state: string, megabytes?: number, percent?: number }, onStart: () => void }} props */
+function AiStatus({ ai: { state, megabytes, percent }, onStart }) {
+  if (state === 'missing' || state === 'failed') {
+    return (
+      <div className="card mt-3 grid justify-items-start gap-2">
+        {state === 'failed'
+          ? <p role="alert" className="font-semibold text-alert">L’IA n’a pas pu être téléchargée. Vous pouvez réessayer, ou continuer sans elle.</p>
+          : <p>L’IA peut repérer les dégâts sur vos photos. Sans elle, le contrôle marche aussi : vous comparez à l’œil.</p>}
+        <button className="btn" onClick={onStart}>{state === 'failed' ? 'Réessayer' : `Télécharger l’IA (environ ${megabytes} Mo)`}</button>
+        <p className="muted">Une seule fois sur ce téléphone, de préférence en Wi-Fi.</p>
+      </div>
+    )
+  }
+  return (
+    <p className="mt-1 text-sm font-semibold" role="status">
+      {{
+        checking: 'IA : vérification…',
+        loading: percent === undefined ? 'IA : préparation…' : `IA : téléchargement, ${percent} %. Prenez vos photos en attendant, elles seront analysées ensuite.`,
+        ready: 'IA : prête, la détection se fait sur ce téléphone.',
+        off: 'IA non installée : comparez les photos à l’œil (voir le guide pour l’ajouter).',
+      }[state]}
+    </p>
   )
 }
