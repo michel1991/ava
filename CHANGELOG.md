@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.1](https://github.com/michel1991/ava/compare/v2.13.0...v2.13.1) (2027-01-02)
+
+
+### Corrections
+
+* **controles:** montre les photos guidées dans la vidéo de l'aide ([#64](https://github.com/michel1991/ava/issues/64)) ([3103e93](https://github.com/michel1991/ava/commit/3103e934d5d0b22ee5d67279618f3e09cfae04f4))
+
 ## [2.13.0](https://github.com/michel1991/ava/compare/v2.12.1...v2.13.0) (2027-01-02)
 
 
