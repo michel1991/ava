@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.3](https://github.com/michel1991/ava/compare/v2.8.2...v2.8.3) (2027-01-02)
+
+
+### Corrections
+
+* affiche une erreur quand le réseau se bloque sans couper ([#40](https://github.com/michel1991/ava/issues/40)) ([7508524](https://github.com/michel1991/ava/commit/750852429af6e315c1006e94c0d1942418b5f58c))
+
 ## [2.8.2](https://github.com/michel1991/ava/compare/v2.8.1...v2.8.2) (2027-01-02)
 
 

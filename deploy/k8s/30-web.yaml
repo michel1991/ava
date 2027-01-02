@@ -34,7 +34,7 @@ spec:
             - { name: http, containerPort: 80 }
             - { name: https, containerPort: 443 }
           env:
-            - { name: RELEASE, value: "2.8.2" }   # keep equal to 14-functions.yaml # x-release-please-version
+            - { name: RELEASE, value: "2.8.3" }   # keep equal to 14-functions.yaml # x-release-please-version
             - { name: NGINX_ENVSUBST_FILTER, value: "^(RELEASE|ANON_KEY)$" }
             - name: ANON_KEY
               valueFrom: { secretKeyRef: { name: supabase, key: ANON_KEY } }
