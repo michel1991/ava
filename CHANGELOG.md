@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.2](https://github.com/michel1991/ava/compare/v2.7.1...v2.7.2) (2027-01-02)
+
+
+### Performances
+
+* **photos:** ne télécharge plus deux fois une photo déjà vue ([#36](https://github.com/michel1991/ava/issues/36)) ([8b3c907](https://github.com/michel1991/ava/commit/8b3c90771ff81e7729aa5380692aafdc96c548b7))
+
 ## [2.7.1](https://github.com/michel1991/ava/compare/v2.7.0...v2.7.1) (2027-01-02)
 
 
