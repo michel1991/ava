@@ -35,6 +35,7 @@ flowchart LR
 - **La base** vérifie les droits du compte à chaque lecture et à chaque écriture.
 - **La fonction serveur** traite ce qui est sensible : les recettes, la création de comptes et les mots de passe.
 - **Les photos** sont privées. L'application demande pour chacune une adresse temporaire, valable une heure.
+  Elle la réutilise 30 minutes : une photo déjà vue n'est pas téléchargée à nouveau.
 
 L'organisation des dossiers est dans le [README](../README.md#organisation-du-code).
 
@@ -42,7 +43,7 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 
 1. On choisit un véhicule, puis **on photographie six zones** : avant, côté droit, arrière, côté gauche, intérieur et compteur.
 2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit.
-3. La photo est réduite, puis l'IA cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
+3. La photo est réduite. Si l'IA a été téléchargée sur ce téléphone (un bouton le propose, avec la taille), elle cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
 4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
 5. La personne vérifie, puis enregistre. La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
 
@@ -220,10 +221,12 @@ Code : `src/modules/backend/index.js` et `demoBackend.js`, `src/lib/store.js`
 - L'application s'installe sur l'écran d'accueil : [mode d'emploi](../README.md#installer-sur-les-téléphones).
 - **Sans réseau, ou si `config.js` ne répond pas**, un message et un bouton **Réessayer** s'affichent (depuis la version 2.1.2). L'application ne démarre pas : sans sa
   configuration, elle passerait en mode démo, et une saisie serait perdue.
-- Seule la page d'accueil est gardée par l'application. Les autres fichiers et le modèle d'IA le sont par le cache normal du navigateur.
+- Seule la page d'accueil est gardée par l'application. Les autres fichiers le sont par le cache normal du navigateur, et l'IA dans un cache à part.
 - Les données ne sont jamais gardées : sans réseau, on ne peut ni les lire ni les enregistrer.
+- **Si le réseau se bloque sans couper**, l'application abandonne après 30 secondes pour un écran, 3 minutes pour un envoi de photos, et affiche son message de réseau.
+  La saisie reste à l'écran : il suffit de renvoyer.
 
-Code : `public/sw.js`, `index.html`, `src/main.jsx`
+Code : `public/sw.js`, `index.html`, `src/main.jsx`, `src/lib/patientFetch.js`
 
 ## Mise en ligne et retour arrière
 

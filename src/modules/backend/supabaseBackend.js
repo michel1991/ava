@@ -4,6 +4,7 @@ import { AppError, fail } from '../shared/errors.js'
 import { openTables, renameKeys, toCamel } from '../shared/database.js'
 import { insertOnce, photoSender } from '../shared/resend.js'
 import { BUCKETS } from '../shared/schema.js'
+import { signedUrls } from '../shared/signedUrls.js'
 import { can } from '../access/domain/permissions.js'
 import { settlesExpenses, tasksFor } from '../tasks/domain/tasks.js'
 
@@ -45,12 +46,7 @@ export function supabaseBackend(sb) {
     throw new AppError(code, `${route}: ${code}`, { ...body?.error?.details, requestId, route, status: error.context.status })
   }
 
-  const signedUrls = (bucket) => async (paths) => {
-    const list = [...new Set(paths.filter(Boolean))]
-    if (!list.length) return {}
-    const rows = ok(await sb.storage.from(bucket).createSignedUrls(list, 3600))
-    return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
-  }
+  const urlsIn = (bucket) => signedUrls(async (paths, seconds) => ok(await sb.storage.from(bucket).createSignedUrls(paths, seconds)))
 
   const sendIncidentPhoto = photoSender(async (path, blob) =>
     ok(await sb.storage.from(BUCKETS.incidents).upload(path, blob, { contentType: 'image/jpeg' })))
@@ -58,8 +54,9 @@ export function supabaseBackend(sb) {
   return {
     async me() {
       const id = await uid()
-      const profile = await tables.profiles.get({ userId: id })
-      const granted = profile?.roleKey ? await tables.rolePermissions.list({ fields: ['permission'], where: { roleKey: profile.roleKey } }) : []
+      // Both at once, for every role (a few dozen short rows): one after the other doubles the wait at each opening on a weak network.
+      const [profile, everyRole] = await Promise.all([tables.profiles.get({ userId: id }), tables.rolePermissions.list()])
+      const granted = everyRole.filter((g) => g.roleKey === profile?.roleKey)
       return {
         id, name: profile?.fullName || profile?.email || '', roleKey: profile?.roleKey ?? null,
         isActive: profile?.isActive ?? false, permissions: granted.map((g) => g.permission),
@@ -107,7 +104,7 @@ export function supabaseBackend(sb) {
         tables.remittances.list({ where: status ? { status } : {}, newestBy: 'signedAt', limit }),
       get: (id) => tables.remittances.get({ id }),
       events: (remittanceId) => tables.remittanceEvents.list({ where: { remittanceId }, orderBy: ['id'] }),
-      fileUrls: signedUrls(BUCKETS.remittances),
+      fileUrls: urlsIn(BUCKETS.remittances),
       send: ({ photo, signature, ...command }) => call('remittances/send', command, { photo, signature }),
       receive: ({ photo, ...command }) => call('remittances/receive', command, { photo }),
       cancel: (command) => call('remittances/cancel', command),
@@ -167,7 +164,7 @@ export function supabaseBackend(sb) {
         if (!(await tables.incidentEvents.update({ id }, { settledComment: comment }, 'maybeSingle'))) fail('FORBIDDEN')
       },
       resolve: (id, resolution) => tables.incidents.update({ id }, { status: 'RESOLVED', resolution }),
-      photoUrls: signedUrls(BUCKETS.incidents),
+      photoUrls: urlsIn(BUCKETS.incidents),
     },
 
     errors: {

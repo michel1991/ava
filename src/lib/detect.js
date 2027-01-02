@@ -1,9 +1,12 @@
 // Détection des dégâts dans le navigateur, avec un modèle YOLOv8 exporté en ONNX.
-// Aucun serveur IA : le modèle est téléchargé une fois puis tourne sur le téléphone.
+// Aucun serveur IA : le modèle est téléchargé une fois, quand la personne le demande, puis tourne sur le téléphone.
 //
 // Fichiers attendus dans public/models/ (voir scripts/export_model.py) :
 //   damage.onnx  le modèle (sortie YOLOv8 : [1, 4 + nb_classes, N])
-//   damage.json  { "names": ["dent", "scratch", ...], "imgsz": 640 }
+//   damage.json  { "names": ["dent", "scratch", ...], "imgsz": 640, "bytes": ..., "version": "..." }
+
+import runtimeUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
+import { download } from './download.js'
 
 const BASE = (import.meta.env?.BASE_URL ?? '/') + 'models/'
 
@@ -41,27 +44,87 @@ const FR = {
 }
 export const labelFr = (name) => FR[String(name).toLowerCase()] || name
 
-let loading = null
+// Gardé à part du cache normal du navigateur : lui seul permet de savoir si un nouveau téléchargement est nécessaire.
+const CACHE = 'ia'
+// Le moteur voyage compressé : environ 23 % de sa taille (mesuré avec zstd, utilisé par Cloudflare).
+const RUNTIME = { url: runtimeUrl, bytes: __ORT_WASM_BYTES__, traffic: __ORT_WASM_BYTES__ * 0.23 }
 
-// Charge le modèle une seule fois. Renvoie null si aucun modèle n'est installé.
-export function loadModel() {
-  return (loading ??= (async () => {
-    const meta = await fetch(BASE + 'damage.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    if (!meta?.names?.length) return null
-    // Variante « wasm » d'ONNX Runtime : fonctionne sur tous les navigateurs, fichiers servis par le site lui-même.
-    const ort = await import('onnxruntime-web/wasm')
-    const session = await ort.InferenceSession.create(BASE + 'damage.onnx', { executionProviders: ['wasm'] })
-    return { ort, session, names: meta.names, size: meta.imgsz || 640 }
-  })().catch((e) => {
-    console.warn('Modèle IA indisponible :', e)
-    return null
+const openCache = () => globalThis.caches?.open(CACHE).catch(() => null) // absent sans HTTPS, parfois refusé en navigation privée
+
+// null : aucun modèle installé. Une coupure du réseau est une erreur, pas une absence de modèle.
+async function describe() {
+  // Toujours vérifié auprès du serveur : les en-têtes gardent models/ une semaine, et une ancienne fiche cacherait un nouveau modèle.
+  const response = await fetch(BASE + 'damage.json', { cache: 'no-cache' })
+  const meta = response.ok ? await response.json().catch(() => null) : null
+  if (!meta?.names?.length) return null
+  const model = { url: `${BASE}damage.onnx?v=${meta.version ?? ''}`, bytes: meta.bytes, traffic: meta.bytes ?? 10e6 }
+  return { meta, files: [model, RUNTIME] }
+}
+
+/**
+ * Où en est l'IA sur ce téléphone, sans rien télécharger de lourd. Échoue si le réseau coupe.
+ * @returns {Promise<{ state: 'off'|'ready'|'missing', megabytes?: number }>} 'ready' : loadModel() ne téléchargera rien de lourd
+ */
+export async function modelStatus() {
+  if (loading) return { state: 'ready' } // déjà chargé, ou téléchargement en cours : loadModel() le rejoint
+  const found = await describe()
+  if (!found) return { state: 'off' }
+  const cache = await openCache()
+  const missing = []
+  for (const f of found.files) if (!(await cache?.match(f.url))) missing.push(f)
+  return missing.length ? { state: 'missing', megabytes: Math.ceil(missing.reduce((n, f) => n + f.traffic, 0) / 1e6) } : { state: 'ready' }
+}
+
+let loading = null
+let onProgress = (_percent) => {}
+
+/** Charge le modèle une seule fois. Échoue si le réseau coupe : on peut rappeler, un fichier déjà complet n'est pas repris. */
+export function loadModel(progress = onProgress) {
+  onProgress = progress
+  return (loading ??= load().catch((e) => {
+    loading = null
+    throw e
   }))
+}
+
+async function load() {
+  const found = await describe()
+  if (!found) throw new Error('No model installed')
+  const cache = await openCache()
+  const total = found.files.reduce((n, f) => n + f.traffic, 0)
+  let done = 0
+  const read = async ({ url, bytes, traffic }) => {
+    const kept = await cache?.match(url)
+    const data = kept
+      ? new Uint8Array(await kept.arrayBuffer())
+      : await download(url, { bytes, onBytes: (n) => onProgress(Math.min(99, Math.floor(((done + (traffic * n) / (bytes ?? traffic)) / total) * 100))) })
+    done += traffic
+    // Téléphone plein : l'IA marche quand même, elle sera téléchargée à nouveau la prochaine fois.
+    if (!kept) await cache?.put(url, new Response(data)).catch(() => {})
+    return data
+  }
+  // Variante « wasm » d'ONNX Runtime : fonctionne sur tous les navigateurs, fichiers servis par le site lui-même.
+  const ort = await import('onnxruntime-web/wasm')
+  const model = await read(found.files[0])
+  ort.env.wasm.wasmBinary = await read(found.files[1])
+  try {
+    const session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] })
+    await dropOldFiles(cache, found.files)
+    return { ort, session, names: found.meta.names, size: found.meta.imgsz || 640 }
+  } catch (e) {
+    await globalThis.caches?.delete(CACHE).catch(() => {}) // un fichier abîmé ne doit pas bloquer les essais suivants
+    throw e
+  }
+}
+
+async function dropOldFiles(cache, files) {
+  const current = files.map((f) => new URL(f.url, location.href).href)
+  for (const old of (await cache?.keys()) ?? []) if (!current.includes(old.url)) await cache.delete(old)
 }
 
 // img : HTMLImageElement ou ImageBitmap. Renvoie [{label, name, score, box:[x,y,w,h]}] (box en 0..1).
 export async function detect(img, { conf = 0.35, iou = 0.45 } = {}) {
   const m = await loadModel()
-  if (!m) return null
   const S = m.size
   const W = img.width,
     H = img.height

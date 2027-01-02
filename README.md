@@ -52,8 +52,8 @@ Deux idées font la qualité de la comparaison :
    dégât détecté avec ceux du contrôle précédent dans la même zone : même type et même position = « connu »,
    sinon « nouveau ». Le premier contrôle sert de référence.
 
-Les photos sont réduites à 1600 px (environ 250 Ko) avant l'envoi : moins de données mobiles, et le stockage
-gratuit de Supabase (1 Go) contient environ 4 000 photos, soit plus de 600 contrôles complets.
+Les photos sont réduites à 1280 px (80 à 300 Ko, 170 Ko en moyenne) avant l'envoi : moins de données mobiles, et le stockage
+gratuit de Supabase (1 Go) contient environ 5 000 photos, soit plus de 800 contrôles complets.
 
 ## Essayer tout de suite (mode démo)
 
@@ -108,7 +108,7 @@ python scripts/export_model.py chemin/vers/best.pt
 npm run build
 ```
 
-Le modèle (6 à 25 Mo selon la taille) est téléchargé une seule fois par téléphone, puis gardé en cache.
+L'IA (environ 9 Mo avec le modèle fourni) est téléchargée une seule fois par téléphone, quand la personne le demande dans **Nouveau contrôle**.
 Vérifiez la licence du modèle que vous utilisez, et sa précision sur vos propres véhicules : l'IA aide à repérer,
 la décision reste humaine (les photos avant / après sont toujours affichées).
 

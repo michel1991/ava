@@ -6,6 +6,7 @@ import { uuid as uid } from './uuid.js'
 import { openTables, renameKeys, toCamel, toSnake } from '../modules/shared/database.js'
 import { insertOnce, photoSender } from '../modules/shared/resend.js'
 import { BUCKETS } from '../modules/shared/schema.js'
+import { signedUrls } from '../modules/shared/signedUrls.js'
 
 export { DEMO }
 /** @typedef {import('../modules/shared/database.js').Row<'vehicles'>} Vehicle */
@@ -77,12 +78,7 @@ export function supabaseStore(sb = supabase) {
     },
 
     // Liens temporaires (1 h) vers les photos privées.
-    async photoUrls(paths) {
-      const list = [...new Set(paths.filter(Boolean))]
-      if (!list.length) return {}
-      const rows = await sb.storage.from(BUCKETS.inspections).createSignedUrls(list, 3600).then(ok)
-      return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]))
-    },
+    photoUrls: signedUrls((paths, seconds) => sb.storage.from(BUCKETS.inspections).createSignedUrls(paths, seconds).then(ok)),
   }
   // Always after the record: a photo left behind only takes some room, a record without its photos is lost evidence.
   /** @param {Inspection[]} inspections */

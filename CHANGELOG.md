@@ -1,5 +1,54 @@
 # Changelog
 
+## [2.8.3](https://github.com/michel1991/ava/compare/v2.8.2...v2.8.3) (2027-01-02)
+
+
+### Corrections
+
+* affiche une erreur quand le réseau se bloque sans couper ([#40](https://github.com/michel1991/ava/issues/40)) ([7508524](https://github.com/michel1991/ava/commit/750852429af6e315c1006e94c0d1942418b5f58c))
+
+## [2.8.2](https://github.com/michel1991/ava/compare/v2.8.1...v2.8.2) (2027-01-02)
+
+
+### Corrections
+
+* **controles:** détecte une nouvelle IA dès sa mise en ligne ([#44](https://github.com/michel1991/ava/issues/44)) ([bf1e174](https://github.com/michel1991/ava/commit/bf1e174bf5ceca80f54293088bc3760813b1bbd6))
+
+## [2.8.1](https://github.com/michel1991/ava/compare/v2.8.0...v2.8.1) (2027-01-02)
+
+
+### Performances
+
+* demande le profil et les droits en même temps à l'ouverture ([#39](https://github.com/michel1991/ava/issues/39)) ([4ea60cf](https://github.com/michel1991/ava/commit/4ea60cf6f63cdb2665bf9a1f58a07261a527479d))
+
+## [2.8.0](https://github.com/michel1991/ava/compare/v2.7.2...v2.8.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** télécharge l'IA seulement sur demande, en 9 Mo ([#38](https://github.com/michel1991/ava/issues/38)) ([a48befb](https://github.com/michel1991/ava/commit/a48befb97144ecf5cdf78296c7b3c169aa5a2f1e))
+
+## [2.7.2](https://github.com/michel1991/ava/compare/v2.7.1...v2.7.2) (2027-01-02)
+
+
+### Performances
+
+* **photos:** ne télécharge plus deux fois une photo déjà vue ([#36](https://github.com/michel1991/ava/issues/36)) ([8b3c907](https://github.com/michel1991/ava/commit/8b3c90771ff81e7729aa5380692aafdc96c548b7))
+
+## [2.7.1](https://github.com/michel1991/ava/compare/v2.7.0...v2.7.1) (2027-01-02)
+
+
+### Performances
+
+* **photos:** réduit de 60 % le poids des photos envoyées ([#35](https://github.com/michel1991/ava/issues/35)) ([3d40703](https://github.com/michel1991/ava/commit/3d407035f9ef9ba154ec8619c2c77721a6310fd6))
+
+## [2.7.0](https://github.com/michel1991/ava/compare/v2.6.0...v2.7.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **incidents:** permet de suivre un incident à plusieurs ([#33](https://github.com/michel1991/ava/issues/33)) ([f8dd63b](https://github.com/michel1991/ava/commit/f8dd63b2f6883d01dd93d3c95b9f61a8f8d431cc))
+
 ## [2.6.0](https://github.com/michel1991/ava/compare/v2.5.0...v2.6.0) (2027-01-02)
 
 

@@ -8,6 +8,8 @@ import './index.css'
 // Une page ouverte avant une mise en ligne demande des fichiers qui n'existent plus : on recharge, une seule fois.
 addEventListener('vite:preloadError', (e) => {
   if (sessionStorage.getItem('reloaded-for-update')) return
+  // Contrôle en cours : recharger perdrait les photos. Seule l'IA se charge sur cet écran, et il affiche lui-même l'échec.
+  if (location.hash.endsWith('/nouveau')) return
   sessionStorage.setItem('reloaded-for-update', '1')
   e.preventDefault()
   location.reload()
