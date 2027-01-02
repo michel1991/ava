@@ -9,6 +9,7 @@
     "dev": "vite",
     "test": "vitest run",
     "test:stack": "node tests/integration/stack.mjs",
+    "test:database": "bash tests/integration/local.sh",
     "build": "vite build && vite build -c vite.functions.config.js && vite build -c vite.functions.config.js --mode dashboard",
     "preview": "vite preview"
   },

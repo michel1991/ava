@@ -228,7 +228,9 @@ git push -u origin fix/total-recettes
 - Si `git push` est refusé, demandez un accès en écriture au propriétaire du dépôt, ou travaillez depuis un **fork**.
 - Essayez aussi votre changement à la main en mode démo, avec chaque rôle concerné. S'il touche la base, la connexion ou la fonction serveur,
   essayez-le sur votre projet Supabase de test.
-- `npm run test:stack` contrôle une installation complète. Il crée des comptes et des données qu'on ne peut pas tous supprimer :
+- `npm run test:database` démarre un Supabase temporaire sur votre ordinateur, y installe la base, teste tout, puis l'efface. Il faut Docker.
+  GitHub le lance aussi, dans le contrôle **Base de données**, quand la base ou le serveur changent.
+- `npm run test:stack` contrôle une installation qui existe déjà. Il crée des comptes et des données qu'on ne peut pas tous supprimer :
   **jamais sur la production**. Mode d'emploi au début de `tests/integration/stack.mjs`.
 
 **Fusionner ne met pas en ligne tout de suite.** Une pull request de version s'ouvre ou se met à jour après un `fix:`, un `perf:`, un `feat:` ou une rupture (`!`) ;

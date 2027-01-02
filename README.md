@@ -157,6 +157,7 @@ Les fonctions et les règles des fichiers SQL écrivent aussi les noms des colon
 
 ```bash
 npm test                    # quelques secondes, sans installation
+npm run test:database       # démarre un Supabase temporaire et y teste tout (Docker nécessaire). Lancé aussi sur les pull requests
 npm run test:stack          # contre une vraie installation d'essai, jamais la production (voir tests/integration/stack.mjs)
 npm run build               # dist/ (site) et dist-functions/ (fonction serveur : dashboard/ pour Supabase en ligne, api/ pour Kubernetes)
 ```
