@@ -52,8 +52,8 @@ Deux idées font la qualité de la comparaison :
    dégât détecté avec ceux du contrôle précédent dans la même zone : même type et même position = « connu »,
    sinon « nouveau ». Le premier contrôle sert de référence.
 
-Les photos sont réduites à 1600 px (environ 250 Ko) avant l'envoi : moins de données mobiles, et le stockage
-gratuit de Supabase (1 Go) contient environ 4 000 photos, soit plus de 600 contrôles complets.
+Les photos sont réduites à 1280 px (80 à 300 Ko, 170 Ko en moyenne) avant l'envoi : moins de données mobiles, et le stockage
+gratuit de Supabase (1 Go) contient environ 5 000 photos, soit plus de 800 contrôles complets.
 
 ## Essayer tout de suite (mode démo)
 
