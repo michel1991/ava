@@ -105,16 +105,17 @@ export default function InspectionHelp() {
         <dialog ref={dialog} aria-labelledby="help-title" onClose={() => history.back()}
           className="m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
           <div className="sticky top-0 z-10 bg-taxi text-neutral-900">
-            <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
-              <h2 id="help-title" className="figure text-2xl">Faire un contrôle</h2>
-              <button type="button" className="btn" onClick={close}>Fermer</button>
+            <div className="mx-auto max-w-xl px-4 py-3">
+              {/* Dit où l'on arrive : « Fermer » pouvait faire croire qu'on ferme l'appli. */}
+              <button type="button" className="btn" onClick={close}><span aria-hidden="true">←</span> Revenir au contrôle</button>
             </div>
           </div>
           <div className="mx-auto grid max-w-xl gap-6 px-4 pt-5 pb-8">
+            <h2 id="help-title" className="h1">Aide : faire un contrôle</h2>
             <p className="text-lg font-semibold">Vos photos et votre saisie sont gardées pendant que vous lisez.</p>
             <HelpVideo />
             <Guide />
-            <button type="button" className="btn btn-main text-lg" onClick={close}>J’ai compris</button>
+            <button type="button" className="btn btn-main text-lg" onClick={close}>Revenir au contrôle</button>
           </div>
         </dialog>
       )}
