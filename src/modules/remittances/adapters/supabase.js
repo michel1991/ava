@@ -13,7 +13,7 @@ export const supabaseRepository = (db, { remittances } = openTables(db, unwrap))
       if (e.cause?.code === '23505') fail('CONFLICT')
       throw e
     }),
-  saveIfSent: ({ id, ...changes }) => remittances.update({ id, status: 'SENT' }, changes, 'maybeSingle'),
+  saveIf: (status, { id, ...changes }) => remittances.update({ id, status }, changes, 'maybeSingle'),
 })
 
 /** @returns {import('../application/ports.js').EvidenceStore} */

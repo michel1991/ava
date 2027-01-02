@@ -99,7 +99,7 @@ export function supabaseBackend(sb) {
     },
 
     remittances: {
-      /** @param {{ status?: string, limit?: number }} [options] */
+      /** @param {{ status?: string[], limit?: number }} [options] */
       list: ({ status, limit = 100 } = {}) =>
         tables.remittances.list({ where: status ? { status } : {}, newestBy: 'signedAt', limit }),
       get: (id) => tables.remittances.get({ id }),
@@ -115,15 +115,16 @@ export function supabaseBackend(sb) {
       /** @param {import('../tasks/domain/tasks.js').Actor} me */
       async list(me) {
         const driver = await tables.drivers.get({ userId: me.id })
-        const closed = ['RECEIVED', 'CANCELLED']
-        const [waiting, sent, driven, open, resolved] = await Promise.all([
+        const [waiting, sent, driven, cancelled, open, resolved] = await Promise.all([
           can(me, 'remittance.receive') || can(me, 'remittance.cancel') ? tables.remittances.list({ where: { status: 'SENT' }, orderBy: ['signedAt'], limit: 200 }) : [],
-          tables.remittances.list({ where: { supervisorId: me.id, status: closed }, newestBy: 'signedAt', limit: 50 }),
-          driver ? tables.remittances.list({ where: { driverId: driver.id, status: closed }, newestBy: 'signedAt', limit: 50 }) : [],
+          tables.remittances.list({ where: { supervisorId: me.id, status: 'RECEIVED' }, newestBy: 'signedAt', limit: 50 }),
+          driver ? tables.remittances.list({ where: { driverId: driver.id, status: 'RECEIVED' }, newestBy: 'signedAt', limit: 50 }) : [],
+          // By date of cancellation: a remittance can be cancelled long after it was signed.
+          tables.remittances.list({ where: { status: 'CANCELLED' }, newestBy: 'cancelledAt', limit: 50 }),
           can(me, 'incident.handle') ? tables.incidents.list({ where: { status: 'OPEN' }, orderBy: ['createdAt'], limit: 200 }) : [],
           tables.incidents.list({ where: { reporterId: me.id, status: 'RESOLVED' }, newestBy: 'createdAt', limit: 50 }),
         ])
-        return tasksFor({ ...me, driverId: driver?.id }, [...waiting, ...sent, ...driven], [...open, ...resolved])
+        return tasksFor({ ...me, driverId: driver?.id }, [...waiting, ...sent, ...driven, ...cancelled], [...open, ...resolved])
       },
     },
 

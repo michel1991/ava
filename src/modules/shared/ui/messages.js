@@ -16,6 +16,7 @@ const MESSAGES = {
   DRIVER_NOT_FOUND: 'Ce chauffeur n’existe pas ou n’est plus actif.',
   NOT_YOUR_DRIVER: 'Ce chauffeur est rattaché à un autre superviseur.',
   SAME_PERSON: 'Une même personne ne peut pas remettre et recevoir la même recette.',
+  HANDLER_CANNOT_CANCEL: 'Vous avez envoyé ou réceptionné cette recette : une autre personne doit l’annuler.',
   CONSENT_REQUIRED: 'Le chauffeur doit cocher « Lu et approuvé ».',
   PHOTO_REQUIRED: 'La photo de l’argent est obligatoire.',
   SIGNATURE_REQUIRED: 'La signature du chauffeur est obligatoire.',
@@ -54,7 +55,7 @@ export const PERMISSION_GROUPS = [
     'remittance.read.all': 'Voir toutes les recettes',
     'remittance.send': 'Recevoir l’argent du chauffeur et envoyer la recette',
     'remittance.receive': 'Réceptionner les recettes',
-    'remittance.cancel': 'Annuler une recette envoyée',
+    'remittance.cancel': 'Annuler une recette',
     'event.read': 'Voir le journal des actions',
   }],
   ['Véhicules et contrôles', {

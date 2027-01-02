@@ -1,7 +1,7 @@
 # 0006. Une recette signée, définitive, traitée par deux personnes
 
 - **Date** : 2026-12-27, limite de 7 jours ajoutée le 2026-12-28
-- **Statut** : Acceptée
+- **Statut** : Acceptée, sauf « réceptionnée est définitif », remplacé par [0015](0015-annuler-une-recette-receptionnee.md)
 
 ## Problème
 

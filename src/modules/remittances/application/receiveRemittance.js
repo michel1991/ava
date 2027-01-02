@@ -21,7 +21,7 @@ export const makeReceiveRemittance = ({ repository, evidence, directory, clock, 
 
   try {
     await evidence.put(receiptPhoto, photo)
-    return (await repository.saveIfSent(next)) ?? fail('ALREADY_PROCESSED')
+    return (await repository.saveIf(STATUS.SENT, next)) ?? fail('ALREADY_PROCESSED')
   } catch (e) {
     // The answer may be lost although the write succeeded: look before deleting evidence.
     /** @type {import('./ports.js').Remittance} */

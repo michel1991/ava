@@ -1,5 +1,5 @@
 import { fail } from '../../shared/errors.js'
-import { assertCan } from '../../access/domain/permissions.js'
+import { assertCan, can } from '../../access/domain/permissions.js'
 import { money } from './money.js'
 
 /** @typedef {import('../../shared/database.js').Row<'remittances'>} Remittance */
@@ -70,7 +70,8 @@ export function receiveRemittance(remittance, { actor, receivedAmount, receiptPh
 /** @param {Remittance} remittance */
 export function cancelRemittance(remittance, { actor, reason, now }) {
   assertCan(actor, 'remittance.cancel')
-  assertStillSent(remittance)
+  if (remittance.status === STATUS.CANCELLED) failProcessed(remittance)
+  if (isHandler(remittance, actor)) fail('HANDLER_CANNOT_CANCEL', 'Neither the sender nor the receiver can cancel a received remittance')
   const why = text(reason)
   if (!why) fail('REASON_REQUIRED')
   return Object.freeze({
@@ -81,6 +82,16 @@ export function cancelRemittance(remittance, { actor, reason, now }) {
     cancelReason: why,
     cancelledAt: now.toISOString(),
   })
+}
+
+// Fixed rule, whatever the configured permissions. Once the cash is counted, those who held it cannot make it disappear.
+// Also enforced by guard_remittance in the database.
+const isHandler = (r, actor) => r.status === STATUS.RECEIVED && [r.supervisorId, r.treasurerId].includes(actor.id)
+
+/** 'YES', 'NO', or 'SOMEONE_ELSE': has the permission, but handled the cash. @param {Remittance} r */
+export function mayCancel(r, actor) {
+  if (!can(actor, 'remittance.cancel') || r.status === STATUS.CANCELLED) return 'NO'
+  return isHandler(r, actor) ? 'SOMEONE_ELSE' : 'YES'
 }
 
 /** @param {Remittance} r */
@@ -98,8 +109,9 @@ export const signedContent = (r, photoHash, signatureHash) =>
   ])
 
 function assertStillSent(r) {
-  if (r.status !== STATUS.SENT) fail('ALREADY_PROCESSED', `Remittance is ${r.status}`, { status: r.status })
+  if (r.status !== STATUS.SENT) failProcessed(r)
 }
+const failProcessed = (r) => fail('ALREADY_PROCESSED', `Remittance is ${r.status}`, { status: r.status })
 
 function assertBusinessDate(d, now) {
   const time = /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') ? Date.parse(d) : NaN

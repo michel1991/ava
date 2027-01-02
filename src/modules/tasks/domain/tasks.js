@@ -21,7 +21,7 @@ export const canHaveTasks = (actor) =>
 /** What this remittance asks of this person, or null. @param {Actor} actor @param {Remittance} r */
 export function taskForRemittance(actor, r, now = new Date()) {
   const sentByMe = r.supervisorId === actor.id
-  const concernsMe = sentByMe || (actor.driverId && r.driverId === actor.driverId)
+  const concernsMe = sentByMe || r.treasurerId === actor.id || (actor.driverId && r.driverId === actor.driverId)
   const canRead = can(actor, 'remittance.read.all') || (concernsMe && can(actor, 'remittance.read.own'))
   if (!canRead) return null
   if (r.status === STATUS.SENT) {

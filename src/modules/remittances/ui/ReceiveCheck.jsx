@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { day, ErrorText, fcfa } from '../../shared/ui/components.jsx'
 
 /**
- * Last look before a receipt, which is final. The form stays behind it, so « Modifier » loses nothing.
+ * Last look before a receipt, which can then only be cancelled. The form stays behind it, so « Modifier » loses nothing.
  * @param {{ remittance: import('../../shared/database.js').Row<'remittances'>, amount: number, busy: boolean, error: string, onEdit: () => void, onConfirm: () => void }} props
  */
 export default function ReceiveCheck({ remittance: r, amount, busy, error, onEdit, onConfirm }) {

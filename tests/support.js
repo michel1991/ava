@@ -34,8 +34,8 @@ export function world({ people = [person('sup', 'SUPERVISOR'), person('tre', 'TR
         if (failOn.insertAfter) throw new Error('answer lost')
         return r
       },
-      async saveIfSent(r) {
-        if (rows.get(r.id)?.status !== 'SENT') return null
+      async saveIf(status, r) {
+        if (rows.get(r.id)?.status !== status) return null
         rows.set(r.id, r)
         return r
       },

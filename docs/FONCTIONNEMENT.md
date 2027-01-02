@@ -7,7 +7,7 @@ dans le code. La raison des choix est dans les [décisions d'architecture](decis
 |---|---|
 | [Vue d'ensemble](#vue-densemble) | [0001](decisions/0001-application-web-et-supabase.md), [0003](decisions/0003-architecture-hexagonale.md) |
 | [Véhicules et contrôles](#véhicules-et-contrôles) | [0002](decisions/0002-ia-dans-le-navigateur.md) |
-| [Recettes](#recettes) | [0004](decisions/0004-fonction-serveur-pour-l-argent.md), [0006](decisions/0006-recette-signee-a-deux-personnes.md) |
+| [Recettes](#recettes) | [0004](decisions/0004-fonction-serveur-pour-l-argent.md), [0006](decisions/0006-recette-signee-a-deux-personnes.md), [0015](decisions/0015-annuler-une-recette-receptionnee.md) |
 | [Comptes, rôles et droits](#comptes-rôles-et-droits) | [0005](decisions/0005-droits-regles-par-l-administrateur.md) |
 | [Chauffeurs](#chauffeurs) | |
 | [Incidents](#incidents) | |
@@ -61,6 +61,7 @@ stateDiagram-v2
   [*] --> S: le chauffeur signe
   S --> R: le trésorier compte
   S --> C: annulation avec motif
+  R --> C: annulation par une autre personne
   R --> [*]
   C --> [*]
 ```
@@ -68,7 +69,8 @@ stateDiagram-v2
 1. **Envoyer.** Le superviseur choisit le chauffeur et la journée, saisit le montant et photographie l'argent. Le chauffeur coche « Lu et approuvé » et
    signe sur ce même téléphone. Rien n'est enregistré avant la signature.
 2. **Réceptionner.** Le trésorier compte, photographie et confirme. Si le montant est différent, un commentaire est obligatoire.
-3. **Annuler.** Possible seulement tant que la recette est « envoyée », avec un motif.
+3. **Annuler.** Une personne autorisée l'annule avec un motif, même après la réception. Dans ce cas, ni l'expéditeur ni le trésorier qui a compté
+   ne peuvent le faire. La réception reste visible. La liste masque les recettes annulées : le filtre **Annulée** les montre.
 
 Les règles à connaître :
 
@@ -78,7 +80,7 @@ Les règles à connaître :
 | Ses propres chauffeurs | Un chauffeur lié à un superviseur n'est encaissé que par lui |
 | Date | 7 jours en arrière au maximum |
 | Retard | Après 24 h sans réception, la recette est affichée en retard |
-| Définitif | Une recette réceptionnée ou annulée ne change plus |
+| Définitif | Une recette réceptionnée ne se modifie plus : on peut seulement l'annuler. Une recette annulée ne change plus |
 | Journal | La base note chaque changement : qui, quand, quoi |
 
 **Si le réseau coupe pendant l'envoi**, on peut renvoyer : la recette n'est pas enregistrée deux fois. Si le montant, la date ou le chauffeur ont été
@@ -132,7 +134,8 @@ Elle montre à chacun ce qui l'attend, et le menu en affiche le nombre.
 |---|---|
 | Recette à réceptionner | Qui peut réceptionner, sauf l'expéditeur |
 | Recette en retard de plus de 24 h | Qui peut annuler |
-| Écart de montant, recette annulée | Le superviseur et le chauffeur concernés |
+| Écart de montant | Le superviseur et le chauffeur concernés |
+| Recette annulée | Le superviseur, le chauffeur et le trésorier concernés, sauf la personne qui l'a annulée |
 | Incident à traiter | Qui peut traiter cet incident |
 | Incident résolu | La personne qui l'a déclaré |
 
