@@ -35,6 +35,7 @@ flowchart LR
 - **La base** vérifie les droits du compte à chaque lecture et à chaque écriture.
 - **La fonction serveur** traite ce qui est sensible : les recettes, la création de comptes et les mots de passe.
 - **Les photos** sont privées. L'application demande pour chacune une adresse temporaire, valable une heure.
+  Elle la réutilise 30 minutes : une photo déjà vue n'est pas téléchargée à nouveau.
 
 L'organisation des dossiers est dans le [README](../README.md#organisation-du-code).
 
