@@ -43,9 +43,10 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 
 1. On choisit un véhicule, puis **on photographie six zones** : avant, côté droit, arrière, côté gauche, intérieur et compteur.
 2. La photo du contrôle précédent s'affiche en transparence sur la caméra, pour se placer au même endroit.
-3. La photo est réduite. Si l'IA a été téléchargée sur ce téléphone (un bouton le propose, avec la taille), elle cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
+3. La photo est réduite. Si la détection est activée sur ce téléphone (un encadré le propose, avec la taille), l'IA cherche les dégâts sur les quatre zones de carrosserie. Sous 35 % de confiance, un dégât est ignoré.
 4. Chaque dégât est comparé à ceux du contrôle précédent, dans la même zone. Même type et même endroit : « connu ». Sinon : « nouveau », en rouge.
-5. La personne vérifie, puis enregistre. La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
+5. La personne vérifie, puis enregistre. Si des photos de carrosserie n'ont pas été vérifiées par l'IA, elle doit activer la détection ou cocher
+   « J'ai regardé chaque photo moi-même ». Le contrôle porte alors la marque « Non vérifié par l'IA ». La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
 
 Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans modèle d'IA, tout marche, et la comparaison se fait à l'œil.
 **Supprimer un véhicule supprime aussi ses contrôles et leurs photos.**

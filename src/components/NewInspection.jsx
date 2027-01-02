@@ -8,18 +8,21 @@ import { detect, loadModel, markNew, modelStatus } from '../lib/detect.js'
 import { ZONES } from '../lib/zones.js'
 import { PhotoBoxes } from './ui.jsx'
 import Camera from './Camera.jsx'
+import { DetectionBanner, UncheckedPhotos } from './DamageDetection.jsx'
 
 export default function NewInspection({ vehicleId, user }) {
   const [vehicle, setVehicle] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>|false} */ (null))
   const [prev, setPrev] = useState(/** @type {import('../modules/shared/database.js').Row<'inspections'>[]} */ ([])) // contrôles précédents, du plus récent au plus ancien
   const [ghosts, setGhosts] = useState({}) // zone -> URL de la photo précédente
-  const [ai, setAi] = useState(/** @type {{ state: 'checking'|'off'|'missing'|'loading'|'ready'|'failed', megabytes?: number, percent?: number }} */ ({ state: 'checking' }))
+  const [ai, setAi] = useState(/** @type {import('./DamageDetection.jsx').Ai} */ ({ state: 'checking' }))
   const [shots, setShots] = useState({}) // zone -> { blob, url, detections, busy }
   const [cam, setCam] = useState(null) // zone en cours de prise de vue
   const [form, setForm] = useState({ km: '', driver: '', note: '' })
   const [id] = useState(uuid) // gardé d'un essai à l'autre : une coupure du réseau ne crée pas de doublon
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
+  const [analysing, setAnalysing] = useState(false) // photos prises avant l'arrivée de l'IA
+  const [asking, setAsking] = useState(false) // des photos n'ont pas été vérifiées : question ouverte
 
   const [notLoaded, setNotLoaded] = useState(false)
 
@@ -58,15 +61,18 @@ export default function NewInspection({ vehicleId, user }) {
     return found ? markNew(found, previousFor(key)) : null
   }
 
+  const unchecked = ZONES.filter((z) => z.ai && shots[z.key]?.blob && !shots[z.key].detections)
+
   // L'IA vient d'arriver : analyser les photos prises en attendant.
   useEffect(() => {
     if (ai.state !== 'ready') return
-    for (const { key } of ZONES.filter((z) => z.ai && shots[z.key]?.blob && !shots[z.key].detections)) {
+    setAnalysing(true)
+    Promise.all(unchecked.map(({ key }) => {
       const { blob } = shots[key]
-      createImageBitmap(blob).then((bitmap) => analyse(key, bitmap)).then((detections) =>
+      return createImageBitmap(blob).then((bitmap) => analyse(key, bitmap)).then((detections) =>
         // Une photo reprise entre-temps a déjà sa propre analyse.
         setShots((s) => (s[key]?.blob === blob ? { ...s, [key]: { ...s[key], detections } } : s)))
-    }
+    })).catch((e) => reportError(e)).finally(() => setAnalysing(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.state])
 
@@ -118,6 +124,8 @@ export default function NewInspection({ vehicleId, user }) {
   if (vehicle === null) return <p className="text-neutral-500">Chargement…</p>
   if (vehicle === false) return <p>Véhicule introuvable. <a className="underline" href="#/">Retour</a></p>
   const z = ZONES.find((x) => x.key === cam)
+  // Taille encore inconnue : la redemander, pour ne jamais télécharger sans l'avoir annoncée.
+  const activate = ai.megabytes ? startAi : checkAi
 
   return (
     <div className="grid gap-5">
@@ -127,9 +135,8 @@ export default function NewInspection({ vehicleId, user }) {
         <p className="mt-2 text-neutral-600 dark:text-neutral-400">
           Touchez une zone pour la photographier. {prev.length ? 'La photo précédente apparaît en transparence : alignez-vous dessus.' : 'Ce premier contrôle servira de référence.'}
         </p>
-        {/* Taille encore inconnue : la redemander, pour ne jamais télécharger sans l'avoir annoncée. */}
-        <AiStatus ai={ai} onStart={ai.megabytes ? startAi : checkAi} />
       </div>
+      <DetectionBanner ai={ai} onStart={activate} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {ZONES.map((zone) => {
@@ -168,38 +175,22 @@ export default function NewInspection({ vehicleId, user }) {
           Remarques
           <textarea className="field py-2" rows="2" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
         </label>
+        {asking && !unchecked.length && !saving && (
+          <p role="status" className="font-semibold sm:col-span-2">
+            Photos vérifiées : {newCount ? `${newCount} nouveau${newCount > 1 ? 'x' : ''} dégât${newCount > 1 ? 's' : ''}` : 'aucun nouveau dégât trouvé'}. Regardez-les, puis enregistrez.
+          </p>
+        )}
         {err && <p className="font-semibold text-alert sm:col-span-2">{err}</p>}
-        <button className="btn btn-main text-lg sm:col-span-2" disabled={!ready.length || busy || saving} onClick={save}>
+        <button className="btn btn-main text-lg sm:col-span-2" disabled={!ready.length || busy || saving} onClick={() => (unchecked.length ? (setErr(''), setAsking(true)) : save())}>
           {saving ? 'Envoi des photos…' : `Enregistrer le contrôle (${ready.length}/${ZONES.length} photos)`}
         </button>
       </div>
 
+      {asking && (unchecked.length > 0 || saving) && (
+        <UncheckedPhotos ai={ai} zones={unchecked.map((u) => u.label)} analysing={analysing} onStart={activate}
+          busy={saving} error={err} onEdit={() => setAsking(false)} onConfirm={save} />
+      )}
       {z && <Camera title={z.label} tip={z.tip} ghost={ghosts[z.key]} onClose={() => setCam(null)} onShot={(f) => onShot(z, f)} />}
     </div>
-  )
-}
-
-/** @param {{ ai: { state: string, megabytes?: number, percent?: number }, onStart: () => void }} props */
-function AiStatus({ ai: { state, megabytes, percent }, onStart }) {
-  if (state === 'missing' || state === 'failed') {
-    return (
-      <div className="card mt-3 grid justify-items-start gap-2">
-        {state === 'failed'
-          ? <p role="alert" className="font-semibold text-alert">L’IA n’a pas pu être téléchargée. Vous pouvez réessayer, ou continuer sans elle.</p>
-          : <p>L’IA peut repérer les dégâts sur vos photos. Sans elle, le contrôle marche aussi : vous comparez à l’œil.</p>}
-        <button className="btn" onClick={onStart}>{state === 'failed' ? 'Réessayer' : `Télécharger l’IA (environ ${megabytes} Mo)`}</button>
-        <p className="muted">Une seule fois sur ce téléphone, de préférence en Wi-Fi.</p>
-      </div>
-    )
-  }
-  return (
-    <p className="mt-1 text-sm font-semibold" role="status">
-      {{
-        checking: 'IA : vérification…',
-        loading: percent === undefined ? 'IA : préparation…' : `IA : téléchargement, ${percent} %. Prenez vos photos en attendant, elles seront analysées ensuite.`,
-        ready: 'IA : prête, la détection se fait sur ce téléphone.',
-        off: 'IA non installée : comparez les photos à l’œil (voir le guide pour l’ajouter).',
-      }[state]}
-    </p>
   )
 }

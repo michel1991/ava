@@ -71,8 +71,8 @@ export default function InspectionView({ id }) {
               {newZones.map((z) => z.label).join(', ')}
             </div>
           ) : (
-            <div className="rounded-2xl bg-neutral-200 p-4 dark:bg-neutral-800">
-              <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>{analysed(i) ? 'Aucun nouveau dégât détecté' : 'Photos non analysées par l’IA'}</b>
+            <div className={`rounded-2xl bg-neutral-200 p-4 dark:bg-neutral-800 ${analysed(i) ? '' : 'border-4 border-taxi'}`}>
+              <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>{analysed(i) ? 'Aucun nouveau dégât détecté' : 'Non vérifié par l’IA'}</b>
               {analysed(i) ? 'Vérifiez quand même les photos côte à côte ci-contre.' : 'Comparez à l’œil les photos côte à côte ci-contre.'}
             </div>
           )}

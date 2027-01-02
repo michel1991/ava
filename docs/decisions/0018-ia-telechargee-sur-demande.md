@@ -29,7 +29,7 @@ En 16 bits, les 186 dégâts trouvés par le modèle d'origine le sont tous, san
 ## Conséquences
 
 - Environ 9 Mo au lieu de 14, et seulement pour ceux qui le veulent.
-- Un contrôle peut être enregistré sans analyse. L'écran dit alors « Photos non analysées par l'IA », et non « Aucun nouveau dégât détecté ».
+- Un contrôle peut être enregistré sans analyse. L'écran dit alors « Non vérifié par l'IA », et non « Aucun nouveau dégât détecté ».
 - Quand le modèle ou le moteur change, l'application le voit seule et redemande l'accord. L'ancien est effacé une fois le nouveau prêt ; d'ici là, le contrôle se fait sans IA.
 - Un navigateur à court de place peut effacer le cache : le bouton réapparaît.
 

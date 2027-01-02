@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { ErrorText } from './components.jsx'
 
 /**
- * Last look before recording money. The form stays behind it, so « Modifier » loses nothing.
- * @param {{ title: string, yes: string, busy: boolean, error: string, onEdit: () => void, onConfirm: () => void, children: any }} props
+ * Last look before recording. The form stays behind it, so « Modifier » loses nothing.
+ * @param {{ title: string, yes: string, ready?: boolean, busy: boolean, error: string, onEdit: () => void, onConfirm: () => void, children: any }} props
  */
-export default function CheckDialog({ title, yes, busy, error, onEdit, onConfirm, children }) {
+export default function CheckDialog({ title, yes, ready = true, busy, error, onEdit, onConfirm, children }) {
   const dialog = useRef(null)
   const openedAt = useRef(0)
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function CheckDialog({ title, yes, busy, error, onEdit, onConfirm
         <ErrorText>{error}</ErrorText>
         <div className="grid gap-3">
           <button type="button" className="btn text-lg" disabled={busy} onClick={() => dialog.current.close()}>Modifier</button>
-          <button type="button" className="btn btn-main text-lg" disabled={busy} onClick={confirm}>{busy ? 'Envoi en cours…' : yes}</button>
+          <button type="button" className="btn btn-main text-lg" disabled={busy || !ready} onClick={confirm}>{busy ? 'Envoi en cours…' : yes}</button>
         </div>
       </div>
     </dialog>
