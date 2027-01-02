@@ -48,6 +48,8 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 5. La personne vérifie, puis enregistre. Si des photos de carrosserie n'ont pas été vérifiées par l'IA, elle doit activer la détection ou cocher
    « J'ai regardé chaque photo moi-même ». Le contrôle porte alors la marque « Non vérifié par l'IA ». La base ajoute elle-même la date et l'auteur. Après une coupure, renvoyer ne crée pas de doublon.
 
+Mode d'emploi pour les chauffeurs et les superviseurs, avec des images : [Repérer les dégâts automatiquement](utilisation/detection-des-degats.md).
+
 Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans modèle d'IA, tout marche, et la comparaison se fait à l'œil.
 **Supprimer un véhicule supprime aussi ses contrôles et leurs photos.**
 

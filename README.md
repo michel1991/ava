@@ -71,6 +71,8 @@ rester en commentaire ; si un fichier `.env` existe, renommez-le.
 
 **Vous découvrez le projet ?** Le [guide du développeur](GUIDE-DEVELOPPEUR.md) explique tout, de l'installation à la première pull request.
 
+**Vous faites ou suivez des contrôles ?** [Repérer les dégâts automatiquement](docs/utilisation/detection-des-degats.md) explique la détection, avec des images.
+
 **Comment ça marche, et pourquoi ?** [docs/FONCTIONNEMENT.md](docs/FONCTIONNEMENT.md) explique chaque fonctionnalité, et
 [docs/decisions/](docs/decisions/README.md) garde la raison des choix importants.
 
@@ -138,7 +140,7 @@ supabase/
   remittances.rollback.sql  retour aux règles de la version 1, sans rien supprimer
   functions/api/            fonction serveur : relie HTTP aux cas d'usage
 deploy/                     guides et fichiers YAML Kubernetes
-docs/                       fonctionnement de chaque fonctionnalité, décisions d'architecture
+docs/                       guide d'utilisation, fonctionnement de chaque fonctionnalité, décisions d'architecture
 tests/                      règles métier, architecture, HTTP, installation complète
 ```
 
