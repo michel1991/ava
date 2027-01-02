@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.0](https://github.com/michel1991/ava/compare/v2.14.0...v2.15.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** ajoute une voix à la vidéo de l'aide ([#68](https://github.com/michel1991/ava/issues/68)) ([986da54](https://github.com/michel1991/ava/commit/986da54f25d4b43ce013c86368155987718da6bd))
+
 ## [2.14.0](https://github.com/michel1991/ava/compare/v2.13.1...v2.14.0) (2027-01-02)
 
 
