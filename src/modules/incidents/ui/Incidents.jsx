@@ -9,6 +9,7 @@ import { maySettle } from '../../tasks/domain/tasks.js'
 import { useTasks } from '../../tasks/ui/TasksProvider.jsx'
 import { Async, digits, Empty, ErrorText, fcfa, Page, PhotoField } from '../../shared/ui/components.jsx'
 import { useAction, useLoad } from '../../shared/ui/hooks.js'
+import CheckDialog, { CheckLine } from '../../shared/ui/CheckDialog.jsx'
 import NotifyBanner from '../../shared/ui/NotifyBanner.jsx'
 import { INCIDENT_KINDS } from '../../shared/ui/messages.js'
 
@@ -72,7 +73,7 @@ function OneIncident({ id }) {
             <>
               {notice && <NotifyBanner key={events.length} subject={notice.subject} text={notice.text} path={`#/incidents/${id}`} saved={notice.saved} />}
               <IncidentCard incident={incident} urls={urls} />
-              {events.length > 0 && <History events={events} urls={urls} onDone={onDone} />}
+              {events.length > 0 && <History incident={incident} events={events} urls={urls} onDone={onDone} />}
               {can('incident.handle') && <FollowUp incident={incident} onDone={onDone} />}
             </>
           )
@@ -127,8 +128,8 @@ function IncidentCard({ incident: i, urls, link }) {
   )
 }
 
-/** @param {{ events: IncidentEvent[], urls: Record<string, string>, onDone: () => any }} props */
-function History({ events, urls, onDone }) {
+/** @param {{ incident: Incident, events: IncidentEvent[], urls: Record<string, string>, onDone: () => any }} props */
+function History({ incident, events, urls, onDone }) {
   const me = useSession()
   const [zoom, setZoom] = useState(null)
   const amounts = events.filter((e) => e.amount)
@@ -149,7 +150,7 @@ function History({ events, urls, onDone }) {
             )}
             <span className="muted">{e.authorName} · {fmtDate(e.createdAt)}</span>
             {e.settledAt && <p className="mt-2 break-words"><b>Réglé</b>{e.settledComment && ` : ${e.settledComment}`} <span className="muted block">{e.settledByName} · {fmtDate(e.settledAt)}</span></p>}
-            {maySettle(me, e) && <Settle expense={e} onDone={onDone} />}
+            {maySettle(me, e) && <Settle incident={incident} expense={e} onDone={onDone} />}
           </li>
         ))}
       </ol>
@@ -159,19 +160,37 @@ function History({ events, urls, onDone }) {
   )
 }
 
-/** The money was given back, or the comment says why not. @param {{ expense: IncidentEvent, onDone: () => any }} props */
-function Settle({ expense, onDone }) {
+/** The money was given back, or the comment says why not. Final: checked once more first. @param {{ incident: Incident, expense: IncidentEvent, onDone: () => any }} props */
+function Settle({ incident, expense, onDone }) {
   const [text, setText] = useState('')
+  const [checking, setChecking] = useState(false)
   const { busy, error, run } = useAction()
-  // Refused because someone else did it: the screen shows who.
-  const submit = (e) => (e.preventDefault(), run(() => backend.incidents.settle(expense.id, text.trim()).finally(onDone)))
+  const save = () => run(async () => {
+    try {
+      await backend.incidents.settle(expense.id, text.trim())
+    } catch (e) {
+      if (e.code !== 'ALREADY_SETTLED') throw e // otherwise the reloaded screen shows who settled it
+    }
+    setChecking(false)
+    await onDone()
+  })
   return (
-    <form className="mt-3 grid gap-3" onSubmit={submit}>
+    <form className="mt-3 grid gap-3" onSubmit={(e) => (e.preventDefault(), setChecking(true))}>
       <label className="label">Commentaire, ou motif d’un refus (facultatif)
         <input className="field" maxLength={1000} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} placeholder="Payé en espèces" />
       </label>
-      <ErrorText>{error}</ErrorText>
-      <button className="btn btn-main justify-self-start" disabled={busy}>C’est réglé</button>
+      <ErrorText>{!checking && error}</ErrorText>
+      <button className="btn btn-main justify-self-start">C’est réglé</button>
+      {checking && (
+        <CheckDialog title="Vérifiez avant de régler" yes="Oui, c’est réglé" busy={busy} error={error} onEdit={() => setChecking(false)} onConfirm={save}>
+          <dl className="grid gap-2">
+            <CheckLine label="Montant">{fcfa(expense.amount)}</CheckLine>
+            <CheckLine label="Pour">{expense.authorName}</CheckLine>
+            <CheckLine label="Incident">{[INCIDENT_KINDS[incident.kind], incident.plate].filter(Boolean).join(' · ')}</CheckLine>
+          </dl>
+          <p className="max-h-40 overflow-y-auto break-words"><b>Commentaire :</b> {text.trim() || 'aucun'}</p>
+        </CheckDialog>
+      )}
     </form>
   )
 }
@@ -213,9 +232,9 @@ function NoteForm({ incident, onDone }) {
   const [toRefund, setToRefund] = useState(false)
   const [amount, setAmount] = useState('')
   const [photo, setPhoto] = useState(null)
-  const { busy, error, run } = useAction()
-  const submit = (e) => {
-    e.preventDefault()
+  const [checking, setChecking] = useState(false)
+  const { busy, error, run, setError } = useAction()
+  const save = () =>
     run(async () => {
       const body = text.trim()
       // The note first: if the network cuts in between, sending again finds it and goes on.
@@ -230,8 +249,14 @@ function NoteForm({ incident, onDone }) {
       setToRefund(false)
       setAmount('')
       setPhoto(null)
+      setChecking(false)
       await onDone()
     })
+  const submit = (e) => {
+    e.preventDefault()
+    if (!withAmount) return save()
+    setError('')
+    setChecking(true) // a note cannot be changed afterwards: money is always checked first
   }
   return (
     <form className="grid gap-3" onSubmit={submit}>
@@ -250,11 +275,21 @@ function NoteForm({ incident, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <PhotoField label="Photo (facultatif)" tip="Montrez le reçu ou la réparation." value={photo} onChange={setPhoto} />
       </div>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{!checking && error}</ErrorText>
       <div className="flex flex-wrap gap-3">
         <button className={`btn ${resolving ? 'btn-main' : ''}`} disabled={busy || !text.trim() || (withAmount && !Number(amount))}>{resolving ? 'Confirmer : résolu' : 'Ajouter la note'}</button>
         {incident.status === 'OPEN' && <button type="button" className="btn" disabled={busy} onClick={() => setResolving(!resolving)}>{resolving ? 'Annuler' : 'Marquer comme résolu'}</button>}
       </div>
+      {checking && (
+        <CheckDialog title={resolving ? 'Vérifiez avant de résoudre' : 'Vérifiez avant d’enregistrer'} yes="Oui, enregistrer" busy={busy} error={error} onEdit={() => setChecking(false)} onConfirm={save}>
+          <dl className="grid gap-2">
+            <CheckLine label="Montant">{fcfa(amount)}</CheckLine>
+            <CheckLine label="À me rembourser">{toRefund ? 'Oui' : 'Non'}</CheckLine>
+            <CheckLine label="Photo">{photo ? 'Jointe' : 'Aucune'}</CheckLine>
+          </dl>
+          <p className="max-h-40 overflow-y-auto whitespace-pre-line break-words">{text.trim()}</p>
+        </CheckDialog>
+      )}
     </form>
   )
 }

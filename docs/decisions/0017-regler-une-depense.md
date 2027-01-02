@@ -12,6 +12,7 @@ et rien ne disait si l'argent avait été rendu. Le propriétaire du projet veut
 
 - Chaque dépense à rembourser attend dans « À faire », même si l'incident est résolu.
 - **Un seul bouton, « C'est réglé »**, avec un commentaire facultatif. Un refus s'écrit dans ce commentaire.
+- **Un résumé à vérifier avant d'enregistrer** (montant, personne, incident, commentaire), car le règlement est définitif. C'est le même que pour une recette.
 - **Personne ne règle sa propre dépense.** Une dépense se règle une seule fois. La base impose les deux et écrit le nom et l'heure.
 - **Pas de nouveau droit** : il faut suivre les incidents (`incident.handle`) et les voir tous (`incident.read.all`), comme le trésorier et
   l'administrateur au départ. L'administrateur peut ainsi régler une dépense du trésorier.
@@ -28,7 +29,7 @@ et rien ne disait si l'argent avait été rendu. Le propriétaire du projet veut
 
 ## Conséquences
 
-- Un appui par erreur ne s'annule pas : on l'explique dans une nouvelle note.
+- Un règlement confirmé par erreur ne s'annule pas : on l'explique dans une nouvelle note.
 - La personne qui a payé voit le règlement sur la fiche de l'incident, mais « À faire » ne le lui annonce pas.
 
 ## Où dans le code
