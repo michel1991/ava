@@ -53,7 +53,8 @@ const openCache = () => globalThis.caches?.open(CACHE).catch(() => null) // abse
 
 // null : aucun modèle installé. Une coupure du réseau est une erreur, pas une absence de modèle.
 async function describe() {
-  const response = await fetch(BASE + 'damage.json')
+  // Toujours vérifié auprès du serveur : les en-têtes gardent models/ une semaine, et une ancienne fiche cacherait un nouveau modèle.
+  const response = await fetch(BASE + 'damage.json', { cache: 'no-cache' })
   const meta = response.ok ? await response.json().catch(() => null) : null
   if (!meta?.names?.length) return null
   const model = { url: `${BASE}damage.onnx?v=${meta.version ?? ''}`, bytes: meta.bytes, traffic: meta.bytes ?? 10e6 }
