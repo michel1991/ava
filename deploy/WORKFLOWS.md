@@ -5,7 +5,7 @@ Ce guide explique ce que fait GitHub Actions dans ce dépôt, et quoi faire quan
 | Vous êtes... | Lisez |
 |---|---|
 | Développeur | [De votre commit à la mise en ligne](#1-de-votre-commit-à-la-mise-en-ligne), [Ce que fait chaque fichier](#2-ce-que-fait-chaque-fichier), [Modifier un workflow](#7-modifier-un-workflow) |
-| Chargé de la mise en ligne | [Publier une version](#3-publier-une-version), [Relancer après un échec](#4-relancer-après-un-échec), [Remettre une ancienne version](#5-remettre-une-ancienne-version) |
+| Chargé de la mise en ligne | [Publier une version](#3-publier-une-version), [Relancer après un échec](#4-relancer-après-un-échec), [Quand saisir l'étiquette](#quand-faut-il-saisir-létiquette-tag-), [Remettre une ancienne version](#5-remettre-une-ancienne-version) |
 
 Ailleurs : écrire un commit dans [CONTRIBUTING.md](../CONTRIBUTING.md), première installation, secrets et variables dans
 [DEPLOIEMENT-CLOUDFLARE.md](DEPLOIEMENT-CLOUDFLARE.md).
@@ -133,6 +133,23 @@ Le bon bouton dépend de **ce que vous avez corrigé** :
 **Pourquoi deux boutons ?** **Re-run** rejoue l'exécution avec le fichier workflow **d'origine**, mais lit les secrets actuels.
 **Run workflow** prend le `deploy.yml` **actuel** de `main`, avec le code de l'étiquette choisie.
 
+### Quand faut-il saisir l'étiquette (tag) ?
+
+**Seulement avec Run workflow.** D'habitude, la fusion de la pull request de version crée l'étiquette et la transmet à la mise en production.
+Quand vous lancez celle-ci à la main, GitHub ne sait pas quelle version envoyer : c'est à vous de l'écrire.
+
+| Situation | Étiquette à saisir ? |
+|---|---|
+| Publication normale : vous fusionnez la pull request de version | Non, elle est transmise toute seule |
+| Panne passagère, secret ou jeton corrigé (**A**) | Non, l'exécution garde la sienne |
+| Erreur dans le code de l'application | Non, publiez une nouvelle version |
+| `deploy.yml` vient d'être corrigé (**B**) | **Oui**, celle de la version qui n'est pas passée. C'est le cas de la [2.1.0](#exemple-réel--la-version-210) |
+| Échec datant de plus de 30 jours (**B**) | **Oui**, celle de la version à envoyer |
+| Une variable a changé après une mise en ligne réussie, par exemple `REMITTANCES_ENABLED` (**B**) | **Oui**, celle de la version déjà en ligne, pour la republier avec le nouveau réglage |
+| [Remettre une ancienne version](#5-remettre-une-ancienne-version) (**B**) | **Oui**, celle de l'ancienne version. La base ne revient pas en arrière |
+
+Si l'étiquette n'existe pas, l'exécution échoue avant de toucher à la fonction ou au site : rien ne change en ligne.
+
 ### A. Re-run failed jobs
 
 1. Dans [Actions](https://github.com/michel1991/ava/actions), ouvrez l'exécution en échec.
@@ -146,13 +163,13 @@ Le bon bouton dépend de **ce que vous avez corrigé** :
 
 1. Ouvrez [Actions > Mise en production](https://github.com/michel1991/ava/actions/workflows/deploy.yml).
 2. Cliquez sur **Run workflow** et gardez la branche **`main`**.
-3. Écrivez l'étiquette complète, avec le `v`, par exemple `v2.1.1`. Elle doit exister dans les [releases](https://github.com/michel1991/ava/releases).
+3. Écrivez l'étiquette complète, avec le `v`, par exemple `v2.6.0`. Elle doit exister dans les [releases](https://github.com/michel1991/ava/releases).
 4. Cliquez sur **Run workflow**, puis suivez l'exécution.
 
 Cela ne crée pas de nouvelle version : vous choisissez seulement laquelle envoyer. Avec la ligne de commande GitHub :
 
 ```bash
-gh workflow run deploy.yml --ref main -f tag=v2.1.1
+gh workflow run deploy.yml --ref main -f tag=v2.6.0
 ```
 
 ### Exemple réel : la version 2.1.0
