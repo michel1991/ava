@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/michel1991/ava/compare/v2.7.2...v2.8.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** télécharge l'IA seulement sur demande, en 9 Mo ([#38](https://github.com/michel1991/ava/issues/38)) ([a48befb](https://github.com/michel1991/ava/commit/a48befb97144ecf5cdf78296c7b3c169aa5a2f1e))
+
 ## [2.7.2](https://github.com/michel1991/ava/compare/v2.7.1...v2.7.2) (2027-01-02)
 
 
