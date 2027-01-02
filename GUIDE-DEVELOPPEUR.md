@@ -228,16 +228,72 @@ git push -u origin fix/total-recettes
 - Si `git push` est refusé, demandez un accès en écriture au propriétaire du dépôt, ou travaillez depuis un **fork**.
 - Essayez aussi votre changement à la main en mode démo, avec chaque rôle concerné. S'il touche la base, la connexion ou la fonction serveur,
   essayez-le sur votre projet Supabase de test.
-- `npm run test:database` démarre un Supabase temporaire sur votre ordinateur, y installe la base, teste tout, puis l'efface. Il faut Docker.
-  GitHub le lance aussi, dans le contrôle **Base de données**, quand la base ou le serveur changent.
-- `npm run test:stack` contrôle une installation qui existe déjà. Il crée des comptes et des données qu'on ne peut pas tous supprimer :
-  **jamais sur la production**. Mode d'emploi au début de `tests/integration/stack.mjs`.
+- Si votre changement touche la base ou le serveur, GitHub teste aussi la base. Le faire chez vous est facultatif : [Tester la base de données](#tester-la-base-de-données).
 
 **Fusionner ne met pas en ligne tout de suite.** Une pull request de version s'ouvre ou se met à jour après un `fix:`, un `perf:`, un `feat:` ou une rupture (`!`) ;
 c'est sa fusion qui publie. Les fichiers SQL s'exécutent toujours à la main, avant. Voir le [guide Cloudflare](deploy/DEPLOIEMENT-CLOUDFLARE.md).
 
 Pour installer l'application et Supabase sur un cluster local : [guide Kubernetes](deploy/DEPLOIEMENT-KUBERNETES.md). Son fichier
 `deploy/k8s/02-secrets.yaml` contient des secrets : il est absent du dépôt, demandez-le au propriétaire.
+
+### Tester la base de données
+
+`npm test` vérifie le code avec une base simulée. Ce test-ci installe une **vraie** base vide et y essaie les comptes, les droits, les recettes,
+les photos, les incidents et les dépenses. Votre vraie base n'est jamais utilisée.
+
+| Question | Réponse |
+|---|---|
+| Quand se lance-t-il ? | Sur GitHub, dans le contrôle **Base de données** de chaque pull request qui touche la base ou le serveur. Sur votre ordinateur, **seulement si vous tapez la commande** : ni `npm test`, ni `npm run build`, ni un commit ne l'appellent |
+| Est-il obligatoire sur mon ordinateur ? | Non. Sans Docker, tout le reste fonctionne : envoyez votre branche, GitHub fera le test |
+| Pourquoi Docker ? | Supabase est un ensemble de programmes : PostgreSQL, comptes, API, fichiers, fonction serveur. Docker les démarre ensemble, puis les efface sans rien laisser d'installé |
+| Et avec Kubernetes ? | Docker n'est pas nécessaire : voir [Sans Docker](#sans-docker-sur-une-installation-de-test) |
+
+#### Avec Docker
+
+Démarrez Docker, puis :
+
+```bash
+npm run test:database
+```
+
+La première fois, Docker télécharge Supabase : comptez plusieurs minutes selon votre connexion. `tests/integration/local.sh` fait ensuite tout, dans cet ordre :
+
+1. il démarre un Supabase vide, séparé de vos autres projets Supabase ;
+2. il exécute `schema.sql`, `remittances.sql`, puis les fichiers de `supabase/updates/`, comme en production. Tout sauf `schema.sql` passe deux fois,
+   pour vérifier que ces scripts peuvent être relancés ;
+3. il crée le compte administrateur ;
+4. il attend que la fonction serveur réponde ;
+5. il lance les vérifications de `tests/integration/stack.mjs` ;
+6. il efface tout, même si le test échoue.
+
+`All checks passed` veut dire que tout va bien. Sinon, chaque ligne `FAIL` donne la règle qui ne marche plus.
+
+Pour regarder la base après le test, gardez Supabase allumé, puis effacez-le **avant de relancer le test** :
+
+```bash
+KEEP=1 npm run test:database
+SUPABASE_PROJECT_ID=ava-test npx supabase@3.8.0 stop --no-backup
+```
+
+| Message | Solution |
+|---|---|
+| `Cannot connect to the Docker daemon` | Docker n'est pas démarré |
+| `port is already allocated` | Un autre Supabase tourne : arrêtez-le avec `npx supabase@3.8.0 stop` dans son dossier |
+| `La version 2 est déjà installée` | Un test lancé avec `KEEP=1` est resté allumé : effacez-le avec la commande ci-dessus |
+
+#### Sans Docker, sur une installation de test
+
+`npm run test:stack` lance les mêmes vérifications sur une installation qui existe déjà, par exemple votre cluster Kubernetes de test
+([guide Kubernetes](deploy/DEPLOIEMENT-KUBERNETES.md)). Il n'installe rien : la base et la fonction serveur doivent être à jour.
+
+```bash
+SUPABASE_URL=http://<adresse-du-nœud>:30081 ANON_KEY=... ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run test:stack
+```
+
+`ANON_KEY`, `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont dans `deploy/k8s/02-secrets.yaml`. Ajoutez `SERVICE_ROLE_KEY`, dans le même fichier, pour vérifier
+aussi les règles qui s'appliquent à la fonction serveur.
+
+**Jamais sur la production** : ce test crée des comptes et des recettes qu'on ne peut pas tous supprimer, et change un instant les droits des rôles.
 
 ## 8. Problèmes fréquents
 
