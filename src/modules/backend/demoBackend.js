@@ -10,7 +10,7 @@ import { makeRemittanceUseCases } from '../remittances/application/index.js'
 
 // Demo mode: same use cases as the server, other adapters. Everything stays in this browser.
 // A separate database from version 1's "controle-demo": going back to version 1 cannot break it.
-const TABLES = ['roles', 'granted', 'profiles', 'drivers', 'remittances', 'events', 'incidents', 'errors', 'files']
+const TABLES = ['roles', 'granted', 'profiles', 'drivers', 'remittances', 'events', 'incidents', 'errors', 'files', 'incidentEvents']
 export const DEMO_USERS = [
   { id: 'demo-admin', name: 'Awa (administratrice)', roleKey: 'ADMIN' },
   { id: 'demo-supervisor', name: 'Paul (superviseur)', roleKey: 'SUPERVISOR' },
@@ -26,6 +26,7 @@ const LABELS = { ADMIN: 'Administrateur', SUPERVISOR: 'Superviseur', TREASURER: 
  * @typedef {{
  *   roles: Row<'roles'>, granted: Row<'rolePermissions'>, profiles: Row<'profiles'>, drivers: Row<'drivers'>, remittances: Row<'remittances'>,
  *   events: Row<'remittanceEvents'>, incidents: Row<'incidents'>, errors: Row<'errorLogs'>, files: Blob,
+ *   incidentEvents: Row<'incidentEvents'>,
  * }} Stored
  */
 const USER_KEY = 'demo-user'
@@ -39,8 +40,15 @@ export function demoBackend() {
   const open = () =>
     (opening ??= (async () => {
       const db = await new Promise((resolve, reject) => {
-        const r = indexedDB.open('controle-demo-v2', 1)
-        r.onupgradeneeded = () => TABLES.forEach((t) => r.result.createObjectStore(t))
+        const r = indexedDB.open('controle-demo-v2', 2)
+        r.onupgradeneeded = ({ oldVersion }) => {
+          TABLES.filter((t) => !r.result.objectStoreNames.contains(t)).forEach((t) => r.result.createObjectStore(t))
+          // A demo opened before the follow-up of incidents: same new rights as supabase/updates/20270102124040_incident_follow_up.sql.
+          if (oldVersion !== 1) return
+          for (const [roleKey, permission] of [['DRIVER', 'incident.handle'], ['TREASURER', 'incident.handle'], ['TREASURER', 'incident.read.all']]) {
+            r.transaction.objectStore('granted').put(stored('granted', { roleKey, permission }), `${roleKey}/${permission}`)
+          }
+        }
         r.onsuccess = () => resolve(r.result)
         r.onerror = () => reject(r.error)
       })
@@ -155,6 +163,17 @@ export function demoBackend() {
     const rows = (await all('incidents')).sort(newest('createdAt'))
     return can(a, 'incident.read.all') ? rows : rows.filter((i) => i.reporterId === a.id || (i.supervisorId === a.id && can(a, 'incident.handle')))
   }
+  /** An incident this person may handle. */
+  async function handledIncident(id) {
+    const a = await need('incident.handle')
+    return { a, incident: (await visibleIncidents()).find((i) => i.id === id) ?? fail('FORBIDDEN') }
+  }
+  async function openIncident(id) {
+    const found = await handledIncident(id)
+    return found.incident.status === 'RESOLVED' ? fail('INCIDENT_IS_CLOSED') : found
+  }
+  const incidentEvent = (a, { id = uuid(), ...event }) =>
+    put('incidentEvents', id, { id, ...event, authorId: a.id, authorName: a.name, createdAt: new Date().toISOString() })
   async function keepAnAdministrator(change, undo) {
     await change()
     const profiles = await all('profiles')
@@ -253,9 +272,22 @@ export function demoBackend() {
           supervisorId: driver?.supervisorId ?? null, status: 'OPEN', createdAt: new Date().toISOString(),
         })
       },
+      events: async (incidentId) => (await all('incidentEvents')).filter((e) => e.incidentId === incidentId).sort((x, y) => (x.createdAt > y.createdAt ? 1 : -1)),
+      async take({ id, handlerId }) {
+        const { a, incident } = await openIncident(id)
+        if ((incident.handlerId ?? null) !== (handlerId ?? null)) fail('ALREADY_TAKEN')
+        await put('incidents', id, { ...incident, handlerId: a.id, handlerName: a.name, handledAt: new Date().toISOString() })
+        await incidentEvent(a, { incidentId: id, kind: 'TAKEN' })
+      },
+      async addNote({ id, incidentId, body, amount = null, toRefund = false }, blob) {
+        const { a } = await handledIncident(incidentId)
+        const photo = blob ? `${a.id}/${incidentId}/note-${id}.jpg` : null
+        if (blob) await put('files', photo, blob)
+        await incidentEvent(a, { id, incidentId, kind: 'NOTE', body, amount, toRefund, photo })
+      },
       async resolve(id, resolution) {
-        const a = await need('incident.handle')
-        await put('incidents', id, { ...(await get('incidents', id)), status: 'RESOLVED', resolution, resolvedByName: a.name, resolvedAt: new Date().toISOString() })
+        const { a, incident } = await openIncident(id)
+        await put('incidents', id, { ...incident, status: 'RESOLVED', resolution, resolvedByName: a.name, resolvedAt: new Date().toISOString() })
       },
       photoUrls: fileUrls,
     },

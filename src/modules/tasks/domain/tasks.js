@@ -9,8 +9,8 @@ import { discrepancy, isOverdue, STATUS } from '../../remittances/domain/remitta
 /** @typedef {import('../../shared/database.js').Row<'incidents'>} Incident */
 /** `driverId`: the driver linked to this account, if any. @typedef {{ id: string, isActive: boolean, permissions: string[], driverId?: string|null }} Actor */
 
-// Nothing in the database says these three are done: the person says so, or they leave after KEEP_DAYS.
-export const DISMISSIBLE = ['CHECK_DISCREPANCY', 'REMITTANCE_CANCELLED', 'INCIDENT_RESOLVED']
+// Nothing in the database says these are done: the person says so, or they leave after KEEP_DAYS.
+export const DISMISSIBLE = ['CHECK_DISCREPANCY', 'REMITTANCE_CANCELLED', 'INCIDENT_TAKEN', 'INCIDENT_RESOLVED']
 export const KEEP_DAYS = 7
 const isRecent = (date, now) => now - new Date(date).getTime() < KEEP_DAYS * 86_400_000
 
@@ -40,7 +40,12 @@ export function taskForIncident(actor, i, now = new Date()) {
   const reportedByMe = i.reporterId === actor.id && can(actor, 'incident.report')
   if (i.status === 'OPEN') {
     const mayHandle = can(actor, 'incident.handle') && (i.supervisorId === actor.id || reportedByMe || can(actor, 'incident.read.all'))
-    return mayHandle ? 'HANDLE_INCIDENT' : null
+    if (i.handlerId === actor.id && mayHandle) return 'FOLLOW_INCIDENT'
+    // Someone is on it: the others have nothing to do.
+    if (i.handlerId) return reportedByMe && isRecent(i.handledAt, now) ? 'INCIDENT_TAKEN' : null
+    // A driver may resolve their own incident, but it waits for their supervisor: it is not a task for the driver.
+    const waitsForOthers = reportedByMe && i.supervisorId && i.supervisorId !== actor.id && !can(actor, 'incident.read.all')
+    return mayHandle && !waitsForOthers ? 'HANDLE_INCIDENT' : null
   }
   // The record keeps the name of who resolved it, not the account.
   return reportedByMe && i.resolvedByName !== i.reporterName && isRecent(i.resolvedAt, now) ? 'INCIDENT_RESOLVED' : null

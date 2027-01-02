@@ -1,14 +1,14 @@
 import { VERSION } from '../../version.js'
 import { uuid } from '../../lib/uuid.js'
-import { AppError } from '../shared/errors.js'
+import { AppError, fail } from '../shared/errors.js'
 import { openTables, renameKeys, toCamel } from '../shared/database.js'
 import { insertOnce, photoSender } from '../shared/resend.js'
 import { BUCKETS } from '../shared/schema.js'
 import { can } from '../access/domain/permissions.js'
 import { tasksFor } from '../tasks/domain/tasks.js'
 
-// PostgREST says "I do not know this table": the site is newer than the database.
-const MISSING_TABLE = ['PGRST205', '42P01']
+// PostgREST says "I do not know this table", or this column: the site is newer than the database.
+const MISSING = ['PGRST205', '42P01', 'PGRST204', '42703']
 
 const ok = ({ data, error }) => {
   if (!error) return data
@@ -16,7 +16,7 @@ const ok = ({ data, error }) => {
   const code = /^[A-Z_]{4,40}$/.test(error.message ?? '') ? error.message
     : error.code === '42501' ? 'FORBIDDEN'
     : error.code === '23505' ? 'CONFLICT'
-    : MISSING_TABLE.includes(error.code) ? 'NOT_INSTALLED'
+    : MISSING.includes(error.code) ? 'NOT_INSTALLED'
     : /fetch|network|load failed/i.test(error.message ?? '') ? 'NETWORK'
     : 'INTERNAL'
   throw new AppError(code, error.message, { dbCode: error.code })
@@ -115,16 +115,16 @@ export function supabaseBackend(sb) {
       /** @param {import('../tasks/domain/tasks.js').Actor} me */
       async list(me) {
         const driver = await tables.drivers.get({ userId: me.id })
-        const [waiting, sent, driven, cancelled, open, resolved] = await Promise.all([
+        const [waiting, sent, driven, cancelled, open, reported] = await Promise.all([
           can(me, 'remittance.receive') || can(me, 'remittance.cancel') ? tables.remittances.list({ where: { status: 'SENT' }, orderBy: ['signedAt'], limit: 200 }) : [],
           tables.remittances.list({ where: { supervisorId: me.id, status: 'RECEIVED' }, newestBy: 'signedAt', limit: 50 }),
           driver ? tables.remittances.list({ where: { driverId: driver.id, status: 'RECEIVED' }, newestBy: 'signedAt', limit: 50 }) : [],
           // By date of cancellation: a remittance can be cancelled long after it was signed.
           tables.remittances.list({ where: { status: 'CANCELLED' }, newestBy: 'cancelledAt', limit: 50 }),
           can(me, 'incident.handle') ? tables.incidents.list({ where: { status: 'OPEN' }, orderBy: ['createdAt'], limit: 200 }) : [],
-          tables.incidents.list({ where: { reporterId: me.id, status: 'RESOLVED' }, newestBy: 'createdAt', limit: 50 }),
+          tables.incidents.list({ where: { reporterId: me.id }, newestBy: 'createdAt', limit: 50 }),
         ])
-        return tasksFor({ ...me, driverId: driver?.id }, [...waiting, ...sent, ...driven, ...cancelled], [...open, ...resolved])
+        return tasksFor({ ...me, driverId: driver?.id }, [...waiting, ...sent, ...driven, ...cancelled], [...open, ...reported])
       },
     },
 
@@ -139,6 +139,23 @@ export function supabaseBackend(sb) {
         await insertOnce({ id, ...incident, photos }, ['kind', 'vehicleId', 'description', 'photos'], {
           insert: (row) => tables.incidents.insert(row),
           find: (key) => tables.incidents.get({ id: key }),
+        })
+      },
+      events: (incidentId) => tables.incidentEvents.list({ where: { incidentId }, orderBy: ['createdAt'] })
+        .catch((e) => (e.code === 'NOT_INSTALLED' ? [] : Promise.reject(e))), // the script has not been run yet: the incident stays readable
+      /** `handlerId`: who had it on the screen. Two people who tap at the same time do not both get it. @param {Data<'incidents'>} incident */
+      async take({ id, handlerId }) {
+        const me = await uid()
+        const taken = await tables.incidents.update({ id, status: 'OPEN', handlerId: handlerId ?? null }, { handlerId: me }, 'maybeSingle')
+        // Nothing changed, but it is already mine: the first try went through and only its answer was lost.
+        if (!taken && (await tables.incidents.get({ id }))?.handlerId !== me) fail('ALREADY_TAKEN')
+      },
+      /** @param {Data<'incidentEvents'>} note @param {Blob|null} [blob] */
+      async addNote({ id, incidentId, body, amount = null, toRefund = false }, blob) {
+        const photo = blob ? await sendIncidentPhoto(`${await uid()}/${incidentId}`, 'note', blob) : null
+        await insertOnce({ id, incidentId, body, amount, toRefund, photo }, ['incidentId', 'body', 'amount', 'toRefund', 'photo'], {
+          insert: (row) => tables.incidentEvents.insert(row),
+          find: (key) => tables.incidentEvents.get({ id: key }),
         })
       },
       resolve: (id, resolution) => tables.incidents.update({ id }, { status: 'RESOLVED', resolution }),

@@ -43,8 +43,8 @@ export const DEFAULT_ROLES = {
     'vehicle.read', 'vehicle.manage', 'inspection.read', 'inspection.create', 'inspection.delete',
     'driver.manage', 'remittance.read.own', 'remittance.send', 'incident.report', 'incident.handle',
   ],
-  TREASURER: ['remittance.read.own', 'remittance.read.all', 'remittance.receive'],
-  DRIVER: ['vehicle.read', 'remittance.read.own', 'incident.report'],
+  TREASURER: ['remittance.read.own', 'remittance.read.all', 'remittance.receive', 'incident.handle', 'incident.read.all'],
+  DRIVER: ['vehicle.read', 'remittance.read.own', 'incident.report', 'incident.handle'],
 }
 
 export const can = (actor, permission) => Boolean(actor?.isActive && actor.permissions?.includes(permission))

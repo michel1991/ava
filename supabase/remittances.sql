@@ -45,9 +45,9 @@ begin
       select 'SUPERVISOR', unnest(array['vehicle.read', 'vehicle.manage', 'inspection.read', 'inspection.create', 'inspection.delete',
         'driver.manage', 'remittance.read.own', 'remittance.send', 'incident.report', 'incident.handle']);
     insert into public.role_permissions (role_key, permission)
-      select 'TREASURER', unnest(array['remittance.read.own', 'remittance.read.all', 'remittance.receive']);
+      select 'TREASURER', unnest(array['remittance.read.own', 'remittance.read.all', 'remittance.receive', 'incident.handle', 'incident.read.all']);
     insert into public.role_permissions (role_key, permission)
-      select 'DRIVER', unnest(array['vehicle.read', 'remittance.read.own', 'incident.report']);
+      select 'DRIVER', unnest(array['vehicle.read', 'remittance.read.own', 'incident.report', 'incident.handle']);
   end if;
 end $$;
 

@@ -14,7 +14,8 @@ dégâts sur la carrosserie et signale en rouge ceux qui n'étaient pas là au c
    sur le téléphone du superviseur. La recette est **envoyée**.
 2. Le **trésorier** compte l'argent, le photographie et confirme. La recette est **réceptionnée**. Le commentaire est
    facultatif, sauf si le montant compté est différent.
-3. Le **chauffeur** voit ses recettes et déclare ses incidents (panne, accident, dégât, autre).
+3. Le **chauffeur** voit ses recettes et déclare ses incidents (panne, accident, dégât, autre). Le chauffeur, le superviseur et le
+   trésorier les suivent ensemble, avec des notes, et l'un d'eux les résout.
 4. L'**administrateur** voit tout. Il coche ce que chaque rôle peut faire, crée d'autres rôles et gère les comptes.
 
 Une règle ne se règle pas : la personne qui envoie une recette ne peut jamais la réceptionner elle-même. Une recette

@@ -117,6 +117,13 @@ it('a query is sent with the names of the database', async () => {
   ])
 })
 
+it('"nothing in it" is asked with "is": "= null" never matches', async () => {
+  const calls = []
+  const query = new Proxy({}, { get: (_, method) => (method === 'then' ? (done) => done({ data: [] }) : (...args) => (calls.push([method, ...args]), query)) })
+  await openTables({ from: () => query }, ({ data }) => data).incidents.list({ where: { handlerId: null } })
+  expect(calls).toContainEqual(['is', 'handler_id', null])
+})
+
 it('the scripts of supabase/updates keep the data and can run again', () => {
   expect(updates.flatMap((f) => updateProblems(f, readFileSync(`supabase/updates/${f}`, 'utf8')))).toEqual([])
   expect(updateProblems('20270115093000_mileage.sql', 'alter table public.vehicles add column if not exists mileage integer;')).toEqual([])
