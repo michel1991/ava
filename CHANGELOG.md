@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.0](https://github.com/michel1991/ava/compare/v2.5.0...v2.6.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **recettes:** permet d'annuler une recette réceptionnée ([#28](https://github.com/michel1991/ava/issues/28)) ([5e9a408](https://github.com/michel1991/ava/commit/5e9a408b423e61c0688ebeb8edf02f30ad1f609c))
+
 ## [2.5.0](https://github.com/michel1991/ava/compare/v2.4.1...v2.5.0) (2027-01-01)
 
 
