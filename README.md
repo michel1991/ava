@@ -108,7 +108,7 @@ python scripts/export_model.py chemin/vers/best.pt
 npm run build
 ```
 
-Le modèle (6 à 25 Mo selon la taille) est téléchargé une seule fois par téléphone, puis gardé en cache.
+L'IA (environ 9 Mo avec le modèle fourni) est téléchargée une seule fois par téléphone, quand la personne le demande dans **Nouveau contrôle**.
 Vérifiez la licence du modèle que vous utilisez, et sa précision sur vos propres véhicules : l'IA aide à repérer,
 la décision reste humaine (les photos avant / après sont toujours affichées).
 

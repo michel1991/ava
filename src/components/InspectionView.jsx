@@ -5,7 +5,7 @@ import { fmtDate, fmtNum } from '../lib/image.js'
 import { ZONES } from '../lib/zones.js'
 import { useCan } from '../modules/access/ui/session.jsx'
 import { deletionMessage } from '../modules/shared/ui/messages.js'
-import { CarDiagram, Lightbox, PhotoBoxes, zoneState } from './ui.jsx'
+import { analysed, CarDiagram, Lightbox, PhotoBoxes, zoneState } from './ui.jsx'
 
 export default function InspectionView({ id }) {
   const can = useCan()
@@ -72,8 +72,8 @@ export default function InspectionView({ id }) {
             </div>
           ) : (
             <div className="rounded-2xl bg-neutral-200 p-4 dark:bg-neutral-800">
-              <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Aucun nouveau dégât détecté</b>
-              Vérifiez quand même les photos côte à côte ci-contre.
+              <b className="block text-3xl leading-none" style={{ fontFamily: 'Barlow Condensed' }}>{analysed(i) ? 'Aucun nouveau dégât détecté' : 'Photos non analysées par l’IA'}</b>
+              {analysed(i) ? 'Vérifiez quand même les photos côte à côte ci-contre.' : 'Comparez à l’œil les photos côte à côte ci-contre.'}
             </div>
           )}
           <div className="card">

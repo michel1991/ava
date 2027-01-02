@@ -16,5 +16,7 @@
     "roof-dent"
   ],
   "imgsz": 640,
-  "source": "best.pt"
+  "source": "best.pt",
+  "bytes": 5411680,
+  "version": "0eafda8cf773"
 }
