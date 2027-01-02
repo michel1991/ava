@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.0](https://github.com/michel1991/ava/compare/v2.6.0...v2.7.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **incidents:** permet de suivre un incident à plusieurs ([#33](https://github.com/michel1991/ava/issues/33)) ([f8dd63b](https://github.com/michel1991/ava/commit/f8dd63b2f6883d01dd93d3c95b9f61a8f8d431cc))
+
 ## [2.6.0](https://github.com/michel1991/ava/compare/v2.5.0...v2.6.0) (2027-01-02)
 
 
