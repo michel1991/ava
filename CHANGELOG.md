@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0](https://github.com/michel1991/ava/compare/v2.10.0...v2.11.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** ajoute une aide en images au nouveau contrôle ([#55](https://github.com/michel1991/ava/issues/55)) ([f4e789c](https://github.com/michel1991/ava/commit/f4e789c908524fd16a1bde87b256877ee34dd149))
+
 ## [2.10.0](https://github.com/michel1991/ava/compare/v2.9.0...v2.10.0) (2027-01-02)
 
 
