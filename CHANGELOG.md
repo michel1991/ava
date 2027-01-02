@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/michel1991/ava/compare/v2.12.1...v2.13.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** guide la prise des photos, une vue après l'autre ([#62](https://github.com/michel1991/ava/issues/62)) ([4b665c1](https://github.com/michel1991/ava/commit/4b665c150a4aa73f3150ca42f87266d0c64ebd2f))
+
 ## [2.12.1](https://github.com/michel1991/ava/compare/v2.12.0...v2.12.1) (2027-01-02)
 
 
