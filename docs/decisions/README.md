@@ -23,6 +23,7 @@ fonctionne, lisez plutôt [FONCTIONNEMENT.md](../FONCTIONNEMENT.md).
 | [0016](0016-suivre-un-incident-a-plusieurs.md) | Un incident suivi à plusieurs, sans nouveau statut | 2027-01-02 | Acceptée |
 | [0017](0017-regler-une-depense.md) | Une dépense réglée en un seul appui | 2027-01-02 | Acceptée |
 | [0018](0018-ia-telechargee-sur-demande.md) | L'IA est téléchargée sur demande, avec des poids sur 16 bits | 2027-01-02 | Acceptée |
+| [0019](0019-photo-prise-toute-seule.md) | L'appli ne déclenche pas la photo toute seule, pour l'instant | 2027-01-02 | **Reportée** |
 
 Les fiches 0001 à 0011 ont été écrites après coup, le 2027-01-01, à partir des échanges du projet et du code.
 
