@@ -9,6 +9,7 @@ import { ZONES } from '../lib/zones.js'
 import { PhotoBoxes } from './ui.jsx'
 import Camera from './Camera.jsx'
 import { DetectionBanner, UncheckedPhotos } from './DamageDetection.jsx'
+import InspectionHelp from './InspectionHelp.jsx'
 
 export default function NewInspection({ vehicleId, user }) {
   const [vehicle, setVehicle] = useState(/** @type {import('../modules/shared/database.js').Row<'vehicles'>|false} */ (null))
@@ -129,7 +130,10 @@ export default function NewInspection({ vehicleId, user }) {
 
   return (
     <div className="grid gap-5">
-      <a href={`#/v/${vehicleId}`} className="font-semibold">← {vehicle.plate}</a>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <a href={`#/v/${vehicleId}`} className="font-semibold">← {vehicle.plate}</a>
+        <InspectionHelp />
+      </div>
       <div>
         <h1 className="text-4xl font-bold leading-none" style={{ fontFamily: 'Barlow Condensed' }}>Nouveau contrôle</h1>
         <p className="mt-2 text-neutral-600 dark:text-neutral-400">
