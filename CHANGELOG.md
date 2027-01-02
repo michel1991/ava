@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.2](https://github.com/michel1991/ava/compare/v2.8.1...v2.8.2) (2027-01-02)
+
+
+### Corrections
+
+* **controles:** détecte une nouvelle IA dès sa mise en ligne ([#44](https://github.com/michel1991/ava/issues/44)) ([bf1e174](https://github.com/michel1991/ava/commit/bf1e174bf5ceca80f54293088bc3760813b1bbd6))
+
 ## [2.8.1](https://github.com/michel1991/ava/compare/v2.8.0...v2.8.1) (2027-01-02)
 
 
