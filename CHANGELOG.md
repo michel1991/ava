@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/michel1991/ava/compare/v2.9.0...v2.10.0) (2027-01-02)
+
+
+### Nouveautés
+
+* **controles:** propose clairement la détection des dégâts par l'IA ([#51](https://github.com/michel1991/ava/issues/51)) ([a3a8079](https://github.com/michel1991/ava/commit/a3a8079d3e52a0f3e47344832bdd81c494dbec26))
+
 ## [2.9.0](https://github.com/michel1991/ava/compare/v2.8.3...v2.9.0) (2027-01-02)
 
 
