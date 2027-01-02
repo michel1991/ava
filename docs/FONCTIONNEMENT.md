@@ -51,7 +51,10 @@ L'organisation des dossiers est dans le [README](../README.md#organisation-du-co
 Le premier contrôle sert de référence : rien n'y est « nouveau ». Sans modèle d'IA, tout marche, et la comparaison se fait à l'œil.
 **Supprimer un véhicule supprime aussi ses contrôles et leurs photos.**
 
-Code : `src/components/NewInspection.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
+Le bouton **Aide** ouvre un guide en images par-dessus le contrôle : ni les photos ni la saisie ne sont perdues, et le bouton Retour du téléphone
+ferme seulement l'aide. Si un bouton ou un message de cet écran change, mettez aussi à jour `src/components/InspectionHelp.jsx`.
+
+Code : `src/components/NewInspection.jsx`, `src/components/InspectionHelp.jsx`, `src/lib/detect.js`, `src/lib/zones.js`, `src/lib/store.js`
 
 ## Recettes
 
